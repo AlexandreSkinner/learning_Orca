@@ -1,0 +1,21 @@
+{
+  "id": "7e507cd8-73eb-4035-8b76-a0f94c7ed0a6",
+  "ok": true,
+  "result": {
+    "agents": [
+      {
+        "id": "copilot",
+        "name": "GitHub Copilot",
+        "default": false
+      },
+      {
+        "id": "claude",
+        "name": "Claude",
+        "default": true
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "a0e29fdf-17ff-4f01-b7bb-ba0f74dfe293"
+  }
+}

@@ -1,0 +1,10 @@
+Run run_e0683ec799c3
+  ticket 01 -> task_aa333a4c60eb (deps [])
+  ticket 02 -> task_1e09e43ae67b (deps ["task_aa333a4c60eb"])
+Onda: task_aa333a4c60eb
+  task_aa333a4c60eb -> ctx_925d1fd077b9 (Orca wakes you when workers report; end your turn when you're done.)
+PARADA PARA O HUMANO: interrompido (Ctrl+C ou kill)
+Recibos em /tmp/tmp.sJnfOaxdrw
+Limpando a Run run_e0683ec799c3 (LIMPAR=0 desliga)...
+Limpeza completa.
+FIM exit=2

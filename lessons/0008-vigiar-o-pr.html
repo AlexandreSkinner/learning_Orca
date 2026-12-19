@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vigiar o PR: watch-pr e eventos do GitHub</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+
+<header class="lesson">
+  <p class="kicker">Lição 0008 · Bots × GitHub (conferido no Orca 1.4.314, em 2026-12-18)</p>
+  <h1>Vigiar o PR: quem acorda quando o CI quebra?</h1>
+  <p class="lede">A sua missão termina em <code>/pr</code>. No ensaio 0005, depois que o PR é aberto, ninguém acompanha o que vem a seguir: um conflito, um review pedindo mudança, o merge. Esta lição mostra como um bot do Orca espera o <em>próximo passo</em> de um PR e devolve a correção ao worker que o escreveu.</p>
+</header>
+
+<div class="win">
+  <strong>Ganho desta lição:</strong> dado um evento num PR, você diz se ele acorda o bot e o que o bot faz em seguida. Na prática opcional, você liga o GitHub ao seu bot de estudo e deixa uma espera, só de leitura, num PR real do Indices_Financeiros.
+</div>
+
+<h2>1. Uma espera, não uma regra</h2>
+
+<p>Na lição 0006 você viu que automações de bot podem começar por <strong>evento</strong> (<code>--on "github.ci_failed in=dono/repo"</code>). Escrever essas regras à mão para acompanhar um único PR dá trabalho e é fácil errar. O guia que o Orca entrega ao bot diz: <em>“To wait on a pull request's next step, use <code>watch-pr</code> rather than writing those rules by hand.”</em><a class="cite" href="#f1">[1]</a></p>
+
+<p>O <code>watch-pr</code> cria <strong>uma espera</strong> (<code>--once</code>) que observa vários eventos daquele PR ao mesmo tempo, com prazo padrão de 2 horas (<code>--for 45m</code> ou <code>--by &lt;hora ISO&gt;</code> mudam o prazo). O <code>--help</code> resume: <em>“It runs once, on the first of them, and is then deleted; to keep watching, run watch-pr again.”</em><a class="cite" href="#f2">[2]</a> Se nada acontecer até o prazo, a espera roda assim mesmo, e o run fica sabendo que acordou pelo prazo e que deve reler o PR antes de agir.</p>
+
+<figure>
+<svg viewBox="0 0 640 190" role="img" aria-label="watch-pr cria uma espera; o primeiro evento ou o prazo acorda o bot; o bot lê o PR e age; se mandou corrigir, cria nova espera quando o worker reportar o push">
+  <rect class="svg-box" x="10" y="60" width="120" height="44" rx="6"/>
+  <text class="svg-text" x="70" y="80" text-anchor="middle">watch-pr</text>
+  <text class="svg-small" x="70" y="96" text-anchor="middle">cria a espera</text>
+  <path class="svg-line" d="M130 82 H170"/><path class="svg-line" d="M164 77 L170 82 L164 87"/>
+  <rect class="svg-accent" x="170" y="40" width="160" height="84" rx="8"/>
+  <text class="svg-text" x="250" y="62" text-anchor="middle">Espera (--once)</text>
+  <text class="svg-small" x="250" y="80" text-anchor="middle">CI · conflito · merge · fechado</text>
+  <text class="svg-small" x="250" y="95" text-anchor="middle">review · comentários</text>
+  <text class="svg-small" x="250" y="112" text-anchor="middle">ou prazo (2 h)</text>
+  <path class="svg-line" d="M330 82 H370"/><path class="svg-line" d="M364 77 L370 82 L364 87"/>
+  <text class="svg-small" x="350" y="72" text-anchor="middle">1º que vier</text>
+  <rect class="svg-box" x="370" y="60" width="120" height="44" rx="6"/>
+  <text class="svg-text" x="430" y="80" text-anchor="middle">Run do bot</text>
+  <text class="svg-small" x="430" y="96" text-anchor="middle">lê o PR com gh</text>
+  <path class="svg-line" d="M490 82 H530"/><path class="svg-line" d="M524 77 L530 82 L524 87"/>
+  <rect class="svg-box" x="530" y="60" width="100" height="44" rx="6"/>
+  <text class="svg-text" x="580" y="80" text-anchor="middle">Age</text>
+  <text class="svg-small" x="580" y="96" text-anchor="middle">avisa ou corrige</text>
+  <path class="svg-line-accent" d="M580 104 V160 H70 V104"/>
+  <text class="svg-small" x="325" y="176" text-anchor="middle">a espera foi apagada: se mandou corrigir, roda watch-pr de novo depois do push</text>
+</svg>
+<figcaption>O <code>watch-pr</code> não fica vigiando para sempre. Cada espera acorda uma vez, e o ciclo continua porque o run cria a espera seguinte.</figcaption>
+</figure>
+
+<h3>O que acorda a espera</h3>
+
+<p>A espera observa estes eventos do PR.<a class="cite" href="#f1">[1]</a><a class="cite" href="#f3">[3]</a> A última coluna vale para o seu laboratório, que <strong>não tem CI</strong>: o Indices_Financeiros não tem <code>.github/workflows</code> (conferi em 2026-12-18).</p>
+
+<div class="table-wrap">
+<table>
+  <tr><th>Evento</th><th>Quando</th><th>Acorda no Indices_Financeiros?</th></tr>
+  <tr><td><code>ci_finished</code><br><small>(ou <code>ci_passed</code> + <code>ci_failed</code>)</small></td><td>Todos os checks do último commit terminaram</td><td><strong>Nunca.</strong> <em>“ci_passed and ci_finished never fire on a repo with no CI checks.”</em><a class="cite" href="#f3">[3]</a></td></tr>
+  <tr><td><code>pr_conflicted</code></td><td>O PR ganhou conflito com a base</td><td>Sim, mesmo que o conflito venha de um merge seu</td></tr>
+  <tr><td><code>pr_merged</code> · <code>pr_closed</code></td><td>Merge, ou fechado sem merge</td><td>Sim, mesmo quando foi você</td></tr>
+  <tr><td><code>review</code> · <code>review_comment</code> · <code>comment</code></td><td>Review enviado, comentário no diff ou no PR</td><td>Só de <strong>outra pessoa</strong>. Os seus não acordam.</td></tr>
+</table>
+</div>
+
+<p>Por que a diferença na última linha? O bot trabalha <em>como você</em> no GitHub. Por isso, <em>“Your own GitHub and Linear actions […] never start one”</em>. O que o próprio GitHub relata vale qualquer que seja o autor: <em>“What GitHub itself reports starts a rule whoever caused it, your own pushes and merges included.”</em><a class="cite" href="#f1">[1]</a> Um detalhe: um conflito criado por push direto na base só é notado no próximo merge ou CI dela.<a class="cite" href="#f3">[3]</a></p>
+
+<h2>2. O prompt de duas tentativas (novo na 1.4.314)</h2>
+
+<p>Até a 1.4.313, o exemplo do guia era uma frase solta: “Fix what fails, then say when it is ready to merge”. Na 1.4.314, o guia manda o bot <strong>sempre</strong> usar um prompt aprovado, com limite de duas correções e com o filtro do <em>Who can ask</em>.<a class="cite" href="#f1">[1]</a> Resumido em português, o que o run faz ao acordar na tentativa N:</p>
+
+<ol>
+  <li><strong>Lê o PR com <code>gh</code>:</strong> estado, se dá para fazer merge, checks e threads de review sem resposta.</li>
+  <li><strong>Mergeado ou fechado:</strong> avisa uma vez no chat e não cria espera nova.</li>
+  <li><strong>Verde</strong> (checks ok, sem conflito, nenhuma thread aberta nem mudança pedida): avisa que está pronto para merge, com o link, e não cria espera nova.</li>
+  <li><strong>Precisa de mudança</strong> (check falhou, conflito, ou um review ou comentário pedindo mudança, vindo de você ou de alguém do <em>Who can ask</em>):
+    <ul>
+      <li>Na tentativa 1 ou 2: manda o pedido ao worker (<code>orca orchestration send --to dispatch:&lt;id&gt;</code>) e avisa que a correção começou. Recria a espera, com a tentativa seguinte, <strong>só depois</strong> que o worker reportar o push. Antes disso, <em>“the failed commit would wake it at once”</em>.</li>
+      <li>Depois da tentativa 2: não manda nada, avisa que o PR ainda precisa de trabalho e de você, e não cria espera nova.</li>
+    </ul></li>
+  <li><strong>Pedido de alguém fora do <em>Who can ask</em></strong>, ou de autor desconhecido para o Orca: não muda nada, não manda nada ao worker, conta a você quem pediu o quê e recria a espera <strong>com a mesma tentativa</strong>.</li>
+  <li><strong>Qualquer outra coisa</strong> (uma pergunta, CI ainda rodando): passa a pergunta ao worker, recria a espera com a mesma tentativa e encerra em silêncio.</li>
+</ol>
+
+<p class="note">Como leio a contagem: o prompt diz “fix attempt 1 of 2” e “after attempt 2, send nothing”. Então as esperas das tentativas 1 e 2 ainda mandam correção, e a espera que nasce depois da segunda correção (a tentativa 3) só chama você. Essa é a minha leitura do texto. Não vi isso acontecer.</p>
+
+<h3>A peça que liga isto à sua missão</h3>
+
+<p>O passo 4 manda a correção para o <em>worker</em> que escreveu o PR, que a essa altura já terminou e foi fechado. O guia de orquestração da 1.4.314 permite isso: um worker terminado pode receber trabalho novo, e o Orca <em>“continues it in place or reopens its saved conversation”</em>. Há uma condição: <em>“Only the chat coordinating that Run can send follow-ups to its finished worker”</em>. Fora dessa conversa, o <code>send</code> é recusado com <code>consumer_fenced</code>.<a class="cite" href="#f4">[4]</a></p>
+
+<p>Consequência: o ciclo PR → correção → PR só fecha sozinho se <strong>quem coordena a Run for o próprio bot</strong>. Se o seu Opus no terminal coordenar o ensaio e o bot só vigiar o PR, o bot pode avisar, mas não pode mandar o worker corrigir. Isso responde, ao menos em parte, à pergunta que ficou aberta na lição 0006, sobre se o bot complementa ou substitui o coordenador do terminal.</p>
+
+<h2>3. Treino: o que o bot faz?</h2>
+
+<p>Cada cenário é a espera de um PR do Indices_Financeiros acordando. Escolha o que o prompt de duas tentativas manda fazer. Antes de clicar, diga a resposta em voz alta.</p>
+
+<div class="decide" data-decide="d8"></div>
+<script type="application/json" id="d8">{
+ "choices": [
+  "Diz que está pronto para merge; nenhuma espera nova",
+  "Diz que foi mergeado ou fechado; nenhuma espera nova",
+  "Manda o pedido ao worker; espera de novo, próxima tentativa",
+  "Passa a pergunta ao worker; espera de novo, mesma tentativa",
+  "Não muda nada; conta ao dono; espera de novo, mesma tentativa",
+  "Não manda nada; diz que precisa do dono; nenhuma espera nova"
+ ],
+ "items": [
+  {"q": "Tentativa 1. Outro PR entrou na master e este ficou com conflito.", "answer": 2,
+   "why": "Conflito é “needs a change”. Na tentativa 1, vai para o worker, e a espera seguinte (tentativa 2) só nasce depois que ele reporta o push."},
+  {"q": "Tentativa 3 (já houve duas correções). O conflito voltou.", "answer": 5,
+   "why": "“After attempt 2, send nothing, say once that it still needs work and needs your owner; no new wait.” O limite evita um laço infinito de correções."},
+  {"q": "Tentativa 1. Alguém que <em>não</em> está no <em>Who can ask</em> comenta: “troque o nome da função”.", "answer": 4,
+   "why": "Pedido de fora da lista: nada muda e o worker não recebe nada. O bot conta a você quem pediu o quê e espera de novo com a <em>mesma</em> tentativa."},
+  {"q": "Tentativa 2. Um colega do <em>Who can ask</em> pergunta no review: “por que Decimal e não float?”. Não pede mudança.", "answer": 3,
+   "why": "É “anything else (a question…)”: a pergunta vai para o worker, a tentativa não avança e o run encerra em silêncio."},
+  {"q": "Tentativa 1. O prazo de 2 h chegou. Pelo <code>gh</code>: aberto, sem conflito, nenhum check falhando, nenhuma thread aberta, ninguém pediu mudança.", "answer": 0,
+   "why": "Esse é o caso verde: o bot avisa uma vez, com o link, e não cria espera nova. Atenção: sem CI no repositório, “checks green” significa só “nenhum check falhando”. É uma leitura minha, a confirmar na prática."},
+  {"q": "Tentativa 2. Você fez o merge pelo site do GitHub.", "answer": 1,
+   "why": "O merge é relatado pelo GitHub, então acorda a espera mesmo tendo sido você. Mergeado: avisa uma vez e para."},
+  {"q": "Tentativa 1. O prazo chegou. A leitura mostra um comentário <em>seu</em>, o dono, pedindo para remover um <code>print</code>.", "answer": 2,
+   "why": "O seu comentário não acordou a espera, porque ações suas não disparam eventos. Mas, quando o prazo acordou, o run releu o PR e achou um pedido de mudança do dono. Ele vai para o worker."},
+  {"q": "Tentativa 1. Chega um comentário, mas o Orca não diz quem o escreveu.", "answer": 4,
+   "why": "“…or Orca doesn't say who: change nothing, send the worker nothing, tell your owner…” Autor desconhecido é tratado como alguém de fora da lista."}
+ ]
+}</script>
+
+<h2>4. Prática real (opcional · ≈10 min de trabalho + 30 min de espera)</h2>
+
+<p>Agora uma espera de verdade, sem correções: o bot só lê e conta. O alvo é o <a href="https://github.com/AlexandreSkinner/Indices_Financeiros/pull/58">PR #58</a> (<code>docs/remove-chrome-selenium-documentacao</code>), que estava aberto em 2026-12-18.</p>
+
+<ol>
+  <li><strong>Garanta o bot de estudo.</strong> Hoje o <code>orca bot list</code> volta vazio, tanto no WSL quanto no Windows. Se o <code>lab-indices</code> da lição 0006 não existir mais, recrie-o pelos <a href="0006-bot-do-orca.html">passos 2 e 3 da 0006</a>, com permissão <strong>Ask for approval</strong>.
+    <details><summary>Resposta</summary>
+    <p>Sem bot não há <code>watch-pr</code>: a flag <code>--bot &lt;name&gt;</code> é obrigatória, e a espera roda como o bot, com a pasta, a memória e os conectores dele.<a class="cite" href="#f1">[1]</a> Se o bot existe e o <code>bot list</code> não o mostra, cole aqui o que a IDE mostra. Pode ser um sinal de que ele mora em outro ambiente.</p></details></li>
+
+  <li><strong>Ligue o GitHub ao bot, só neste repositório.</strong> Na IDE: bot → aba <strong>Connectors</strong> → GitHub → <strong>Connect GitHub</strong> (se pedir, faça antes o <strong>Sign in to Orca</strong>) → <strong>Install the Orca app</strong>. Na tela do GitHub, escolha só o repositório <code>Indices_Financeiros</code>. Volte e clique em <strong>Turn on</strong>.
+    <details><summary>Resposta</summary>
+    <div class="table-wrap"><table>
+      <tr><th>O quê</th><th>O que a doc diz</th><th>Por que importa</th></tr>
+      <tr><td>Orca Cloud</td><td>O GitHub se conecta pelo Orca Cloud, por isso o login no Orca vem antes<a class="cite" href="#f5">[5]</a></td><td>É por ele que os eventos chegam ao seu PC. Com o PC desligado, a espera não roda.</td></tr>
+      <tr><td>Orca app</td><td>Instalado <em>“on the repositories the bot may work in”</em>; dá para acrescentar outros depois<a class="cite" href="#f5">[5]</a></td><td>Os eventos só existem nos repositórios onde o app está.<a class="cite" href="#f3">[3]</a> Um repositório basta para estudar.</td></tr>
+      <tr><td>Respostas × trabalho</td><td>Responde pelo Orca app; no resto do trabalho, usa o seu <code>gh</code><a class="cite" href="#f5">[5]</a></td><td>A regra de identidade da 0006: onde foi acordado, fala como bot; no resto, age como você.</td></tr>
+    </table></div></details></li>
+
+  <li><strong>Confira o que o bot enxerga.</strong> No Home Chat, envie:
+    <pre><code>Rode `orca bot connectors` e `orca automations trigger-options --bot lab-indices --source github`.
+Me diga se o GitHub está conectado e se a lista tem ci_finished, pr_conflicted e pr_merged.
+Não altere nada.</code></pre>
+    <details><summary>Resposta</summary>
+    <p>Espere o GitHub como conectado e uma lista com cerca de 20 eventos <code>github.*</code>. Se <code>ci_finished</code> faltar, é porque o seu Orca Cloud ainda não envia esse evento, e o <code>watch-pr</code> passa a usar <code>ci_passed</code> + <code>ci_failed</code>.<a class="cite" href="#f1">[1]</a> No seu repositório, sem CI, isso não faz diferença. Se o GitHub aparecer desconectado, o guia proíbe o bot de prometer vigiar: ele deve te mostrar um cartão <strong>Connect</strong> (<code>bot connectors --offer github</code>).<a class="cite" href="#f1">[1]</a></p></details></li>
+
+  <li><strong>Antes de criar a espera, preveja:</strong> nos próximos 30 minutos, que evento vai acordá-la? Depois envie:
+    <pre><code>Crie uma espera de 30 minutos no PR AlexandreSkinner/Indices_Financeiros#58 com
+`orca automations watch-pr ... --bot lab-indices --for 30m` e este prompt:
+"Leia o PR com gh (state, mergeable, checks, threads sem resposta). Diga em até
+4 linhas o que te acordou (evento ou prazo) e o que falta para o merge. Não comente
+no PR, não altere nada, não crie espera nova."
+Depois rode `orca automations show &lt;id&gt;` e me diga onde ela roda e para onde
+vão os resultados.</code></pre>
+    <details><summary>Resposta (abra depois de prever)</summary>
+    <p><strong>Previsão provável: o prazo.</strong> Não há CI, você não vai acordá-la comentando, porque ações suas não contam, e nenhum colega deve aparecer em 30 minutos. A exceção seria você fazer o merge ou fechar o #58: isso o GitHub relata, e a espera acorda. Faça isso só se já pretendia fazer.</p>
+    <p>No <code>show</code>: o nome padrão é <code>PR AlexandreSkinner/Indices_Financeiros#58</code>.<a class="cite" href="#f2">[2]</a> Uma espera criada sem <code>--runs-in</code> roda no chat que a criou, então o resultado volta para este Home Chat.<a class="cite" href="#f1">[1]</a> Repare que este prompt é uma versão “só leitura”, de propósito: o de duas tentativas pressupõe um worker com <code>dispatch:&lt;id&gt;</code>, e aqui não há worker.</p></details></li>
+
+  <li><strong>Leia o run que acordou e confira a limpeza.</strong> Depois dos 30 minutos (com o Orca aberto e o PC ligado), leia a mensagem no Home Chat. Em seguida, peça: <code>Rode orca automations list e me diga se a espera ainda existe.</code>
+    <details><summary>Resposta</summary>
+    <p>A mensagem deve dizer que o prazo chegou e trazer o estado do #58 lido na hora. A lista deve vir <strong>vazia</strong>: a espera <em>“runs once […] and is then deleted”</em>.<a class="cite" href="#f2">[2]</a> Se você fechar o Orca antes, lembre a 0006: no Windows e em hosts remotos, o chat em andamento termina com o app. O que acontece com uma espera que vence com o app fechado, eu não sei. Se acontecer, conte aqui. Para cancelar antes do prazo: <code>orca automations list</code> e depois <code>orca automations remove &lt;id&gt;</code>.<a class="cite" href="#f1">[1]</a></p>
+    <p>Cole aqui a mensagem do run e a saída do <code>show</code>: eu registro nas notas e na referência.</p></details></li>
+</ol>
+
+<p class="note">Com franqueza: no seu laboratório, metade do valor do <code>watch-pr</code> está desligada, porque não há CI. Sem CI, o bot não fica sabendo que a suíte quebrou, e a seção <em>Evidence</em> do <code>/pr</code> depende de alguém rodar os testes. Um workflow do GitHub Actions rodando <code>pytest</code> é candidato natural a uma lição futura. A documentação pública (<a href="https://orca.dev/docs/bots/connectors">connectors</a>) não cita o <code>watch-pr</code>. A fonte dele é o guia que vem dentro do executável, que muda a cada versão.</p>
+
+<h2>5. Retrieval</h2>
+<p>Antes do quiz, explique com as suas palavras: <em>por que um bot que só vigia o PR não consegue mandar o worker corrigir, e o que precisaria mudar no ensaio 0005 para que conseguisse?</em></p>
+
+<div class="quiz" data-quiz="q8"></div>
+<script type="application/json" id="q8">[
+ {"q": "O Indices_Financeiros não tem <code>.github/workflows</code>. Que evento do <code>watch-pr</code> nunca acorda o bot ali?",
+  "options": ["O fim do CI (ci_finished) do último commit", "O conflito do PR com a master (base)", "O merge do PR feito por você mesmo", "Um review enviado por um colega do projeto"],
+  "answer": 0,
+  "why": "“ci_passed and ci_finished never fire on a repo with no CI checks.” Conflito e merge são relatados pelo GitHub e valem mesmo quando você os causa."},
+ {"q": "Você mesmo comenta no PR vigiado pedindo uma mudança. O que acontece?",
+  "options": ["Nada acorda agora; o prazo lê o comentário depois", "A espera acorda na hora e manda o comentário", "O bot responde no PR com a sua própria conta", "A espera é cancelada e precisa ser refeita já"],
+  "answer": 0,
+  "why": "Ações suas no GitHub não disparam eventos, porque o bot trabalha como você. No prazo, o run relê o PR e encontra o seu pedido."},
+ {"q": "A espera do <code>watch-pr</code> acordou com um conflito. O que sobra dela depois?",
+  "options": ["Nada: roda uma vez e é apagada em seguida", "Ela continua ativa até o prazo de 2 horas", "Ela vira uma regra permanente que dispara para sempre", "Ela pausa até o worker reportar o push novo"],
+  "answer": 0,
+  "why": "“It runs once, on the first of them, and is then deleted; to keep watching, run watch-pr again.”"},
+ {"q": "Por que o prompt manda refazer a espera só depois que o worker reporta o push da correção?",
+  "options": ["O commit falho ainda está lá e acordaria na hora", "O GitHub recusa duas esperas seguidas no mesmo PR aberto", "O worker apaga a espera antiga quando faz o push", "O Orca Cloud cobra cada espera criada antes do push"],
+  "answer": 0,
+  "why": "“…once the worker reports its fix pushed (not before: the failed commit would wake it at once).” Eventos como pr_conflicted disparam na hora se o PR já está naquele estado."},
+ {"q": "O seu coordenador Opus, num terminal, abriu o worker. O bot pode mandar a correção a esse worker?",
+  "options": ["Não: só a conversa que coordena a Run pode", "Sim: qualquer bot do dono fala com qualquer worker", "Sim: basta o bot conhecer o id do dispatch dele", "Não: worker que terminou nunca recebe mensagem nova"],
+  "answer": 0,
+  "why": "“Only the chat coordinating that Run can send follow-ups to its finished worker” (senão, consumer_fenced). Workers terminados recebem trabalho novo, sim, mas só de quem coordena a Run deles."},
+ {"q": "O que o bot precisa ter antes de você pedir um <code>watch-pr</code>?",
+  "options": ["Conector GitHub e o Orca app instalado no repositório", "Um workflow do GitHub Actions rodando no repositório dele", "Um token do GitHub guardado dentro da pasta dele", "Permissão Full access para comentar em nome do dono"],
+  "answer": 0,
+  "why": "Os eventos chegam pelo Orca Cloud e só de repositórios com o Orca app. Sem o conector, o guia proíbe prometer vigiar. CI é opcional; sem ele, só os eventos de CI deixam de existir."}
+]</script>
+
+<div class="source">
+  <h2>Fonte primária desta lição</h2>
+  <p>O guia de automações que vem com o Orca, seção <em>Bot automations and events</em>: <code>orca skills get orca-cli --reference automations</code> (cópia da 1.4.314 em <code>.sources/orca-1.4.314/ref-automations.md</code>). É curto e é o único lugar onde o <code>watch-pr</code> está descrito por inteiro. Para o lado da interface, leia a seção GitHub de <a href="https://orca.dev/docs/bots/connectors">Bot connectors</a>. Consulta rápida: <a href="../reference/vigiar-pr.html">referência “Vigiar o PR”</a>.</p>
+</div>
+
+<div class="ask">
+  <h2>Ficou alguma dúvida?</h2>
+  <p>Pergunte ao seu professor (o agente). Por exemplo: “como o bot descobre o <code>dispatch:&lt;id&gt;</code> do worker?”, “dá para o bot coordenar o ensaio 0005 inteiro?” ou “como seria um CI mínimo com pytest para o Indices_Financeiros?”. E cole aqui as respostas dos passos 3 a 5 da prática.</p>
+</div>
+
+<ol class="note" style="font-size:.85rem">
+  <li id="f1"><code>orca skills get orca-cli --reference automations</code> (1.4.314), seção <em>Bot automations and events</em>. Cópia em <code>.sources/orca-1.4.314/ref-automations.md</code>. O diff com a 1.4.313 mostra o prompt de duas tentativas como novidade.</li>
+  <li id="f2"><code>orca automations watch-pr --help</code> (1.4.314), seção <em>Notes</em>.</li>
+  <li id="f3"><code>orca automations trigger-options --source github --json</code> (1.4.314), campo <code>guide</code>: definição de cada evento <code>github.*</code>.</li>
+  <li id="f4"><code>orca skills get orchestration</code> (1.4.314): follow-ups a workers terminados. Cópia em <code>.sources/orca-1.4.314/orchestration-kernel.md</code>.</li>
+  <li id="f5"><a href="https://orca.dev/docs/bots/connectors">Orca docs: Bot connectors</a>, seção GitHub (lida em 2026-12-18). A página <code>orca.dev/docs/bots/automations</code> dá 404.</li>
+</ol>
+
+<nav class="lesson-nav" data-course="0008" data-root="../"></nav>
+
+</main>
+<script src="../assets/decide.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/course.js"></script>
+</body>
+</html>

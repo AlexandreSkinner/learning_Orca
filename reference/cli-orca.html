@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Referência da CLI</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+<main>
+
+<header class="lesson">
+  <p class="kicker">Referência · CLI do Orca (WSL)</p>
+  <h1>CLI do Orca: consulta rápida</h1>
+  <p class="lede">Forma dos comandos, como ler a resposta e o que é seguro rodar. Fonte: <code>orca-ide --help</code> e <code>orca-ide skills get orca-cli</code>.</p>
+</header>
+
+<h2>Forma de todo comando</h2>
+<pre><code>orca-ide &lt;substantivo&gt; &lt;verbo&gt; [--flags] --json
+orca-ide --help                       # lista de substantivos
+orca-ide orchestration --help         # verbos de um substantivo
+orca-ide orchestration worker-list --help   # flags de um verbo</code></pre>
+<ul>
+  <li>No WSL, sempre <code>orca-ide</code>. <code>orca</code> puro é o leitor de tela do GNOME.</li>
+  <li>Prefira <code>--json</code>. Leia <code>ok</code> primeiro; se for <code>false</code>, leia <code>error.code</code> e <code>error.message</code>.</li>
+  <li><code>runtime_unavailable</code> ou <code>not_running</code>: o app está fechado. Abra o Orca e repita.</li>
+</ul>
+
+<h2>IDE ↔ CLI</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Na IDE</th><th>Na CLI</th><th>Listar / ver</th></tr>
+  <tr><td>Projeto</td><td><code>repo</code></td><td><code>repo list</code> · <code>repo show --repo id:&lt;repoId&gt;</code></td></tr>
+  <tr><td>Card de worktree</td><td><code>worktree</code></td><td><code>worktree list</code> · <code>worktree ps</code> · <code>worktree current</code></td></tr>
+  <tr><td>Aba de terminal</td><td><code>terminal</code></td><td><code>terminal list</code> · <code>terminal read --terminal &lt;handle&gt;</code></td></tr>
+  <tr><td>(sem tela)</td><td>Run</td><td><code>orchestration run-list</code> · <code>run-show</code></td></tr>
+  <tr><td>Aba de worker</td><td>Dispatch / worker</td><td><code>orchestration worker-list --run &lt;id&gt;</code> · <code>worker-show</code> · <code>worker-read --dispatch &lt;id&gt;</code></td></tr>
+  <tr><td>(sem tela)</td><td>Task</td><td><code>orchestration task-list</code></td></tr>
+</table>
+</div>
+
+<h2>Identificadores</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Forma</th><th>O que é</th><th>De onde copiar</th></tr>
+  <tr><td><code>run_…</code></td><td>Run</td><td><code>run-list</code>, <code>run-create</code></td></tr>
+  <tr><td><code>task_…</code></td><td>Task</td><td><code>task-list</code>, <code>task-create</code></td></tr>
+  <tr><td><code>ctx_…</code></td><td>Dispatch (uma tentativa de uma Task)</td><td><code>worker-list</code> → <code>dispatchId</code></td></tr>
+  <tr><td><code>term_…</code></td><td>Handle de terminal. Muda se o Orca reiniciar.</td><td><code>terminal list</code>, recibos de launch</td></tr>
+  <tr><td><code>&lt;repoId&gt;::&lt;caminho&gt;</code></td><td>Worktree (id completo, com as duas partes)</td><td><code>worktree list --json</code></td></tr>
+</table>
+</div>
+<p>Seletores de worktree: <code>id:…</code>, <code>name:…</code>, <code>path:…</code>, <code>branch:…</code>, <code>active</code>/<code>current</code>.</p>
+
+<h2>Leitura (rode à vontade)</h2>
+<pre><code>orca-ide status --json
+orca-ide repo list --json
+orca-ide worktree current --json
+orca-ide worktree ps
+orca-ide orchestration run-list --json
+orca-ide orchestration worker-list --run &lt;run_id&gt; --json
+orca-ide orchestration worker-list --run &lt;run_id&gt; --terminal-state reclaimable --json
+orca-ide orchestration worker-read --dispatch &lt;ctx_id&gt; --json
+orca-ide orchestration task-list --json</code></pre>
+
+<h2>Escrita (só com intenção: muda o estado)</h2>
+<pre><code>orca-ide worktree create …      orca-ide worktree rm …       orca-ide worktree set …
+orca-ide terminal send …        orca-ide terminal close …
+orca-ide orchestration run-create …     orchestration worker-start …
+orca-ide orchestration worker-release … orchestration worker-stop …</code></pre>
+
+<h2>Estados do terminal de um worker (<code>--terminal-state</code>)</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Estado</th><th>Significado prático</th></tr>
+  <tr><td><code>active</code></td><td>Worker trabalhando; terminal em uso.</td></tr>
+  <tr><td><code>reclaimable</code></td><td>Worker terminou; terminal esperando <code>worker-release</code>. No fim da Run, deve estar vazio.</td></tr>
+  <tr><td><code>retained</code></td><td>Terminal mantido vivo. Veja <code>resource.retainedReason</code> (ex.: <code>user_takeover</code>: um humano assumiu a aba).</td></tr>
+  <tr><td><code>release_pending</code> / <code>release_unknown</code></td><td>Liberação em andamento ou sem confirmação.</td></tr>
+  <tr><td><code>released</code></td><td>Terminal fechado depois de arquivar a saída. O estado limpo.</td></tr>
+</table>
+</div>
+<p><code>workerState</code> (o trabalho) e <code>terminalState</code> (o processo) são contas separadas.</p>
+
+<h2>Armadilhas</h2>
+<ul>
+  <li>Saídas longas: use <code>--cursor</code> e <code>--limit</code> em vez de rolar.</li>
+  <li>Observar um worker: <code>worker-read</code>. Clicar ou digitar na aba pode passar a posse para você (hipótese do <code>user_takeover</code>).</li>
+</ul>
+
+<h2>Onde a CLI fala (desde novembro de 2026)</h2>
+<ul>
+  <li>O Orca trata o WSL como um <strong>servidor pareado</strong>: <code>host list</code> mostra <code>this machine</code> (Windows, sem repositórios) e <code>Ubuntu-24.04 (WSL)</code>, que tem runtime próprio.</li>
+  <li><strong>Num terminal do Orca no WSL</strong>, <code>ORCA_CLI_COMMAND=~/.orca/cli/bin/orca</code> (CLI Linux nativa), e <code>--environment local</code> é o runtime do WSL. Rode a orquestração daí.</li>
+  <li><strong>Num shell do WSL fora do Orca</strong>, o <code>orca-ide</code> fala com o Orca do Windows. Para chegar aos repositórios, passe <code>--environment 'Ubuntu-24.04 (WSL)'</code>. O <code>check</code> não funciona daí.</li>
+  <li>No zsh, <code>orca-ide $cmd</code> com <code>cmd="repo list"</code> manda uma palavra só e dá “Unknown command”. Use <code>${=cmd}</code> ou escreva o comando inteiro.</li>
+</ul>
+
+<h2>Formato JSON de orchestration (confirmado em 2026-12-13, 1.4.309)</h2>
+<p>Visão concisa (padrão). <code>--full</code> devolve o registro inteiro. Saídas reais em <code>lab/json-formato/saidas-1.4.309/</code>.</p>
+<div class="table-wrap">
+<table>
+  <tr><th>Comando</th><th>Onde está o que importa</th><th>Antes (1.4.240)</th></tr>
+  <tr><td><code>run-create</code>, <code>run-current</code></td><td><code>result.runId</code>, <code>result.objective</code></td><td><code>result.run.id</code></td></tr>
+  <tr><td><code>task-create</code>, <code>task-update</code></td><td><code>result.taskId</code>, <code>result.status</code></td><td><code>result.task.id</code></td></tr>
+  <tr><td><code>task-list</code></td><td><code>result.tasks[]</code> (<code>id</code>, <code>status</code>, <code>title</code>, <code>deps</code>), <code>result.runId</code></td><td>tinha <code>count</code></td></tr>
+  <tr><td><code>check</code></td><td><code>result.messages[]</code> (<code>id</code>, <code>type</code>, <code>from</code>, <code>subject</code>, <code>body</code>, <code>followUp</code>, <code>payload</code>)</td><td>tinha <code>count</code> e <code>acknowledged</code></td></tr>
+  <tr><td><code>worker_done</code></td><td><code>payload</code> é <strong>objeto</strong>: <code>{taskId, dispatchId, outcome}</code></td><td>texto com JSON</td></tr>
+  <tr><td><code>worker-start</code></td><td><code>result.dispatchId</code> (<code>ctx_…</code>), <code>taskId</code>, <code>runId</code>, <code>state</code>, <code>agent</code>, <code>model</code> (pedido), <code>terminal</code>, <code>workspace</code>, <code>next</code></td><td></td></tr>
+  <tr><td><code>worker-list</code></td><td><code>result.workers[]</code>: <code>dispatchId</code>, <code>state</code>, <code>liveness</code>, <code>agent</code> (efetivo, ex. <code>claude/claude-haiku-5-5</code>), <code>terminalState</code>, <code>autoReleaseAt</code>; <code>next</code> só quando há ação</td><td></td></tr>
+  <tr><td><code>worker-show --full</code></td><td><code>result.worker.startOptions.launch.{requested,effective}</code>, <code>result.observation.agentWait</code>, <code>result.autoReleaseAt</code></td><td></td></tr>
+  <tr><td><code>worker-release</code></td><td><code>result.state</code>: <code>released</code>, <code>already_released</code>…; <code>archive</code> (visto na 1.4.309; o <code>--help</code> da 1.4.314 diz que o <code>worker-read</code> lê a transcrição do próprio worker enquanto ela existir)</td><td></td></tr>
+  <tr><td><code>worktree show</code></td><td><code>result.worktree.path</code>, <code>result.worktree.branch</code> (<code>refs/heads/…</code>), <code>result.worktree.id</code></td><td></td></tr>
+  <tr><td><code>repo list</code></td><td><code>result.repos[].hookSettings.{setupRunPolicy, setupAgentStartupPolicy, scripts.setup, scripts.archive}</code></td><td><code>scripts.setup</code> na raiz</td></tr>
+</table>
+</div>
+<ul>
+  <li><code>task.deps</code> continua <strong>texto com JSON</strong> (<code>"[\"task_…\"]"</code>).</li>
+  <li>Uma Task nasce <code>ready</code> sem dependências, ou <code>pending</code> com dependências. Vira <code>ready</code> sozinha quando as dependências terminam.</li>
+  <li>O <code>check</code> só funciona no terminal vinculado à Run. O <code>check</code> que consome já marca o lote: o seguinte volta vazio, sem <code>--ack</code>.</li>
+  <li>Liberação automática observada: <code>autoReleaseAt</code> = 2 min após o <code>worker_done</code>; depois, <code>terminalState: released</code>, <code>liveness: exited</code>, transcrição arquivada.</li>
+</ul>
+
+<nav class="lesson-nav" data-course="ref:cli-orca" data-root="../"></nav>
+</main>
+<script src="../assets/course.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{
+  "id": "816802b3-8e49-4262-935d-38d1cf18a34e",
+  "ok": true,
+  "result": {
+    "projects": [
+      {
+        "id": "github:alexandreskinner/indices_financeiros",
+        "displayName": "Indices_Financeiros",
+        "badgeColor": "#ef4444",
+        "repoIcon": {
+          "type": "lucide",
+          "name": "Server"
+        },
+        "kind": "git",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "AlexandreSkinner",
+          "repo": "Indices_Financeiros"
+        },
+        "gitRemoteIdentity": {
+          "canonicalKey": "github.com/AlexandreSkinner/Indices_Financeiros",
+          "remoteName": "origin",
+          "remoteUrl": "git@github.com:AlexandreSkinner/Indices_Financeiros.git"
+        },
+        "sourceRepoIds": [
+          "e6475a24-36c8-4b44-82a9-199ad413b3f0"
+        ],
+        "createdAt": 1796505323458,
+        "updatedAt": 1796505323458
+      },
+      {
+        "id": "github:alexandreskinner/nota_fiscal",
+        "displayName": "Nota_Fiscal",
+        "badgeColor": "#eab308",
+        "repoIcon": {
+          "type": "lucide",
+          "name": "Folder"
+        },
+        "kind": "git",
+        "providerIdentity": {
+          "provider": "github",
+          "owner": "AlexandreSkinner",
+          "repo": "Nota_Fiscal"
+        },
+        "gitRemoteIdentity": {
+          "canonicalKey": "github.com/AlexandreSkinner/Nota_Fiscal",
+          "remoteName": "origin",
+          "remoteUrl": "git@github.com:AlexandreSkinner/Nota_Fiscal.git"
+        },
+        "sourceRepoIds": [
+          "37d69f51-0dd0-41bd-a4e9-74c8c9fad773"
+        ],
+        "createdAt": 1792621487000,
+        "updatedAt": 1792621487000
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "a0e29fdf-17ff-4f01-b7bb-ba0f74dfe293"
+  }
+}

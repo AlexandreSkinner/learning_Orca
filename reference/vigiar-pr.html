@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vigiar o PR: consulta rápida</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+<main>
+
+<header class="lesson">
+  <p class="kicker">Referência · watch-pr e eventos do GitHub (conferida no Orca 1.4.314, 2026-12-18)</p>
+  <h1>Vigiar o PR: consulta rápida</h1>
+  <p class="lede">Fontes: <code>orca skills get orca-cli --reference automations</code>, <code>orca automations watch-pr --help</code> e <code>trigger-options --source github</code> (cópias em <code>.sources/orca-1.4.314/</code>), e <a href="https://orca.dev/docs/bots/connectors">orca.dev/docs/bots/connectors</a>. Lição: <a href="../lessons/0008-vigiar-o-pr.html">0008</a>.</p>
+</header>
+
+<h2>Comando (o bot roda; você pede no Home Chat)</h2>
+<pre><code>orca automations watch-pr dono/repo#N --bot &lt;nome&gt; [--for 45m | --by &lt;ISO&gt;] --prompt '&lt;prompt&gt;' [--json]
+orca automations list                 # esperas ativas
+orca automations show &lt;id&gt;            # "results to:" só aparece aqui (não no --json)
+orca automations remove &lt;id&gt;          # parar de vigiar
+orca automations trigger-options --bot &lt;nome&gt; --source github
+orca bot connectors [--offer github]</code></pre>
+
+<div class="table-wrap"><table>
+  <tr><th>Fato</th><th>Valor</th></tr>
+  <tr><td>Tipo</td><td>Uma espera <code>--once</code>: roda no 1º evento (ou no prazo) e é <strong>apagada</strong></td></tr>
+  <tr><td>Prazo</td><td>2 h por padrão; <code>--for</code> até 1 ano; no prazo, o run deve reler o PR</td></tr>
+  <tr><td>Nome padrão</td><td><code>PR dono/repo#N</code></td></tr>
+  <tr><td>Onde roda</td><td>Sem <code>--runs-in</code>: no chat que a criou (ou no Chat do bot, se ele foi fechado)</td></tr>
+  <tr><td>Sem <code>--prompt</code></td><td>Lê o PR e diz o que falta</td></tr>
+  <tr><td>Continuar vigiando</td><td>Rodar <code>watch-pr</code> de novo, depois de cada correção enviada</td></tr>
+</table></div>
+
+<h2>Eventos observados</h2>
+<div class="table-wrap"><table>
+  <tr><th>Evento</th><th>Dispara quando</th><th>Ações suas contam?</th></tr>
+  <tr><td><code>ci_finished</code> (ou <code>ci_passed</code>+<code>ci_failed</code>)</td><td>Todos os checks do último commit terminaram. Nunca em repositório sem CI.</td><td>Sim (o GitHub relata)</td></tr>
+  <tr><td><code>pr_conflicted</code></td><td>Conflito com a base. Dispara na hora se o PR já estiver em conflito.</td><td>Sim</td></tr>
+  <tr><td><code>pr_merged</code> · <code>pr_closed</code></td><td>Merge · fechado sem merge</td><td>Sim</td></tr>
+  <tr><td><code>review</code> · <code>review_comment</code> · <code>comment</code></td><td>Review, comentário no diff, comentário no PR</td><td><strong>Não</strong> (o bot age como você)</td></tr>
+</table></div>
+<p>Pré-requisito: conector GitHub ligado no bot (Orca Cloud + Orca app instalado no repositório). Sem ele, o bot deve oferecer <code>bot connectors --offer github</code> e nunca prometer vigiar.</p>
+
+<h2>Prompt de duas tentativas (1.4.314): decisão ao acordar</h2>
+<div class="table-wrap"><table>
+  <tr><th>O run lê com <code>gh</code></th><th>Ação</th><th>Espera nova?</th></tr>
+  <tr><td>Mergeado ou fechado</td><td>Avisa uma vez</td><td>Não</td></tr>
+  <tr><td>Verde, sem conflito, sem thread aberta nem mudança pedida</td><td>Avisa “pronto para merge” + link</td><td>Não</td></tr>
+  <tr><td>Precisa de mudança (de você ou de alguém do <em>Who can ask</em>), tentativa 1 ou 2</td><td><code>orchestration send --to dispatch:&lt;id&gt;</code>; avisa que a correção começou</td><td>Sim, tentativa +1, <strong>só depois</strong> do push do worker</td></tr>
+  <tr><td>Precisa de mudança, depois da tentativa 2</td><td>Não manda nada; diz que precisa do dono</td><td>Não</td></tr>
+  <tr><td>Pedido de alguém fora do <em>Who can ask</em>, ou de autor desconhecido</td><td>Não muda nada; conta ao dono quem pediu o quê</td><td>Sim, mesma tentativa</td></tr>
+  <tr><td>Pergunta, CI ainda rodando</td><td>Passa a pergunta ao worker; encerra em silêncio</td><td>Sim, mesma tentativa</td></tr>
+</table></div>
+
+<h2>Condição para fechar o ciclo</h2>
+<p>Um worker terminado pode receber trabalho novo (o Orca continua a sessão ou reabre a conversa salva), mas <strong>só a conversa que coordena a Run</strong> pode mandá-lo. Fora dela, o <code>send</code> é recusado com <code>consumer_fenced</code>. Portanto: o bot precisa ser o coordenador da Run que abriu o PR.</p>
+
+<h2>No laboratório (Indices_Financeiros)</h2>
+<ul>
+  <li>Sem <code>.github/workflows</code>: os eventos de CI nunca disparam.</li>
+  <li>Em 2026-12-18, nenhum bot (<code>orca bot list</code> vazio no WSL e no Windows) e nenhuma automação.</li>
+  <li>A confirmar: o que acontece com uma espera que vence com o Orca fechado (Windows, host remoto).</li>
+</ul>
+
+<nav class="lesson-nav" data-course="ref:vigiar-pr" data-root="../"></nav>
+</main>
+<script src="../assets/course.js"></script>
+</body>
+</html>

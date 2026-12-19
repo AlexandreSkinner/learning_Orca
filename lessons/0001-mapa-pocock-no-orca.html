@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa Pocock no Orca</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+
+<header class="lesson">
+  <p class="kicker">Lição 0001 · Orca + skills Matt Pocock v1.3 (conferida na v1.3.2)</p>
+  <h1>Onde cada etapa do fluxo do Matt vive no Orca</h1>
+  <p class="lede">No v1.3, o próprio Matt incluiu um coordenador no fluxo: o <code>/implement-spec</code>. Esta lição mostra como os papéis dele viram workers supervisionados no Orca.</p>
+</header>
+
+<div class="win">
+  <strong>Ganho desta lição:</strong> dados uma spec e os tickets do <code>/to-tickets</code>, você diz qual primitiva do Orca recebe cada parte, qual papel cuida de cada etapa e onde o código de cada ticket fica.
+</div>
+
+<p class="note"><strong>Revisada em 2026-10-23 para o v1.3.1 e conferida em 2026-12-19 contra o v1.3.2.</strong> A primeira versão desta lição usava os nomes antigos (<code>/to-prd</code>, <code>/to-issues</code>, <code>/review</code>, <code>CONTEXT.md</code>). Veja a seção 5 para a tabela de renomeações. O v1.3.2 é só de correções: nenhuma skill do fluxo mudou de nome e o mapa continua valendo. As três mudanças que tocam esta lição estão marcadas com <span class="tag-new">v1.3.2</span>.<a class="cite" href="#f7">[7]</a></p>
+
+<h2>1. O fluxo v1.3 tem duas metades</h2>
+
+<p>A primeira metade não mudou: <code>/grill-with-docs</code> → <code>/to-spec</code> → <code>/to-tickets</code>. Ela produz uma spec e tickets e deve acontecer numa <em>única janela de contexto, sem quebra</em>. A segunda metade é nova: <code>/implement-spec</code> → <code>/pr</code> → <code>/retro</code>.<a class="cite" href="#f1">[1]</a></p>
+
+<p>Os tickets <em>não são uma lista de passos</em>. Eles formam um <strong>grafo de tarefas</strong> com relações de bloqueio. Por isso sempre existe uma <strong>frontier</strong>: o conjunto de tickets cujos bloqueadores já terminaram.<a class="cite" href="#f2">[2]</a></p>
+
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-label="Fluxo v1.3: metade humana e metade supervisionada no Orca">
+  <text class="svg-small" x="10" y="16">METADE HUMANA · um contexto, com você</text>
+  <rect class="svg-box" x="10" y="24" width="150" height="40" rx="6"/>
+  <text class="svg-text" x="85" y="49" text-anchor="middle">/grill-with-docs</text>
+  <rect class="svg-box" x="190" y="24" width="110" height="40" rx="6"/>
+  <text class="svg-text" x="245" y="49" text-anchor="middle">/to-spec</text>
+  <rect class="svg-box" x="330" y="24" width="120" height="40" rx="6"/>
+  <text class="svg-text" x="390" y="49" text-anchor="middle">/to-tickets</text>
+  <path class="svg-line" d="M160 44 H190 M300 44 H330"/>
+  <path class="svg-line" d="M390 64 V92"/>
+
+  <text class="svg-small" x="10" y="88">METADE SUPERVISIONADA · uma Run no Orca (/implement-spec)</text>
+  <rect class="svg-accent" x="290" y="92" width="200" height="40" rx="6"/>
+  <text class="svg-text" x="390" y="117" text-anchor="middle">Coordenador (Opus)</text>
+
+  <rect class="svg-box" x="10" y="160" width="170" height="48" rx="6"/>
+  <text class="svg-text" x="95" y="180" text-anchor="middle">Desenvolvedor ×N</text>
+  <text class="svg-small" x="95" y="197" text-anchor="middle">worktree própria · /tdd</text>
+  <rect class="svg-box" x="230" y="160" width="170" height="48" rx="6"/>
+  <text class="svg-text" x="315" y="180" text-anchor="middle">Testador / integrador</text>
+  <text class="svg-small" x="315" y="197" text-anchor="middle">merge + suíte completa</text>
+  <rect class="svg-box" x="450" y="160" width="180" height="48" rx="6"/>
+  <text class="svg-text" x="540" y="180" text-anchor="middle">Validador</text>
+  <text class="svg-small" x="540" y="197" text-anchor="middle">/code-review na integração</text>
+
+  <path class="svg-line" d="M290 112 H95 V160"/>
+  <path class="svg-line" d="M180 184 H230"/>
+  <path class="svg-line" d="M490 112 H540 V160"/>
+  <path class="svg-line-accent" d="M315 208 V230 H120 V208"/>
+  <text class="svg-small" x="130" y="244">frontier avança → novos desenvolvedores</text>
+  <path class="svg-line-accent" d="M540 208 V262 H60 V208"/>
+  <text class="svg-small" x="200" y="276">achados → 1 desenvolvedor corretor</text>
+
+  <text class="svg-small" x="430" y="296">depois: /pr (coordenador) · /retro (você)</text>
+</svg>
+<figcaption>Os nomes de papel são seus. Os mecanismos vêm do <code>/implement-spec</code>: implementer, merger, code-review e fixer.</figcaption>
+</figure>
+
+<h2>2. Três maneiras de rodar a segunda metade</h2>
+
+<p>O changelog do v1.3 descreve três loops.<a class="cite" href="#f3">[3]</a> Saber em qual deles você está explica o que o Orca acrescenta:</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Loop</th><th>Quem despacha</th><th>No Orca</th></tr></thead>
+<tbody>
+<tr><td><strong>Manual</strong>: <code>/implement</code> por ticket, limpando o contexto entre eles</td><td>Você</td><td>Exatamente o que você fez na <a href="0002-primeira-run-a-mao.html">lição 0002</a>, digitando os comandos de coordenador à mão</td></tr>
+<tr><td><strong>Determinístico</strong>: um script ou harness, como o Sandcastle</td><td>Código</td><td>Um script chamando <code>orca-ide orchestration …</code>. O Matt recomenda esse para a maioria das pessoas</td></tr>
+<tr><td><strong>Agente</strong>: <code>/implement-spec</code></td><td>Um agente com subagentes</td><td>Um coordenador Opus com a skill <code>orchestration</code>, despachando workers em vez de subagentes</td></tr>
+</tbody>
+</table>
+</div>
+<p>Segundo o próprio Matt, o loop de agente é <em>pior</em> que o determinístico, mas é um bom ponto de partida para trabalho AFK.<a class="cite" href="#f3">[3]</a> Trocar subagentes por workers do Orca traz quatro coisas: estado durável (Run, Task e Dispatch sobrevivem a reinícios), um modelo por papel, terminais visíveis e <code>worker-read</code>. Não muda o fato de que quem decide ainda é um agente.</p>
+
+<h2>3. A tradução, peça por peça</h2>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>No fluxo v1.3</th><th>No Orca</th></tr></thead>
+<tbody>
+<tr><td>A spec (feature inteira)</td><td><strong>Run</strong>: <code>run-create --objective</code></td></tr>
+<tr><td>Um ticket (fatia vertical, cabe numa janela de contexto)</td><td><strong>Task</strong>: <code>task-create --spec</code></td></tr>
+<tr><td>Arestas de bloqueio (“Blocked by”)</td><td><code>--deps</code> na Task. <span class="tag-new">v1.3.2</span> No GitHub, o <code>/to-tickets</code> novo grava o bloqueio como <strong>dependência nativa</strong> e cada ticket vira <strong>sub-issue</strong> da spec. Com dependências nativas, a seção “Blocked by” <em>some do corpo</em>. O coordenador passa a lê-las com <code>gh issue view &lt;n&gt; --json blockedBy</code>.<a class="cite" href="#f7">[7]</a></td></tr>
+<tr><td>A <strong>frontier</strong></td><td><code>task-list --ready</code><a class="cite" href="#f4">[4]</a></td></tr>
+<tr><td>Uma tentativa de implementar o ticket</td><td><strong>Dispatch</strong></td></tr>
+<tr><td>“Cada implementer na sua worktree, na sua branch, baseada na branch de integração”</td><td><code>worker-start --worktree new-top-level --name … --base-branch &lt;integração&gt;</code><a class="cite" href="#f5">[5]</a></td></tr>
+<tr><td>Comunicação por <em>context pointers</em> (spec, tickets, notas, commits)</td><td>O spec da Task aponta para eles em vez de copiar o conteúdo</td></tr>
+<tr><td>Corpo do ticket: o que construir + critérios de aceite</td><td>Task spec: alvo, mudança, restrições, posse, aceite observável</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>4. Os quatro papéis, agora ancorados no <code>/implement-spec</code></h2>
+
+<div class="roles">
+  <div class="role">
+    <span class="tag">Coordenador · orquestrador</span>
+    <h3>Lê o grafo, despacha a frontier</h3>
+    <p>Cria a branch de integração e despacha um desenvolvedor por ticket da frontier. Quando um merge libera novos tickets, despacha a próxima onda. Abre o PR em rascunho (<em>draft</em>) se o seu tracker fecha issues por PR e, no fim, escreve o corpo com o <code>/pr</code>.<a class="cite" href="#f2">[2]</a></p>
+    <p>Não edita código: uma revisão autoriza síntese, não edição.<a class="cite" href="#f4">[4]</a></p>
+    <p><span class="tag-new">v1.3.2</span> O <code>/implement-spec</code> agora manda: <em>“Start every subagent with a fresh context window.”</em> No Orca isso já acontece: cada worker é uma sessão nova, que só recebe o preamble e o spec da Task.</p>
+  </div>
+  <div class="role">
+    <span class="tag">Desenvolvedor · implementer + fixer</span>
+    <h3><code>/tdd</code> na própria worktree</h3>
+    <p>Confere se a worktree parte da branch de integração. Constrói o ticket com <code>/tdd</code> e, antes de reportar, faz merge da ponta da integração na própria branch.<a class="cite" href="#f2">[2]</a></p>
+    <p>O <code>/tdd</code> v1.3 só testa em <em>seams confirmadas</em>.<a class="cite" href="#f6">[6]</a> Num worker, quem confirma é o coordenador, via <code>orchestration ask</code>. <span class="tag-new">v1.3.2</span> Cada seam proposta agora vem com uma linha sobre o que ela pega e o que deixa passar. Isso ajuda o coordenador a responder o <code>ask</code> sem adivinhar. Também é este papel que aplica, numa única Dispatch, as correções apontadas pelo validador.</p>
+  </div>
+  <div class="role">
+    <span class="tag">Testador · integrador (merger)</span>
+    <h3>Faz o merge e prova que a integração está verde</h3>
+    <p>O <code>/implement-spec</code> usa um subagente de merge. Um limite conhecido: as worktrees empurram as colisões para a hora do merge, por exemplo dois tickets que criam o mesmo campo com nomes diferentes.<a class="cite" href="#f3">[3]</a></p>
+    <p>No seu time, o testador faz o merge, roda a suíte completa na integração e, se houver conflito ou teste vermelho, escala para o coordenador. A regra de DDL em banco descartável que você criou se encaixa aqui.</p>
+  </div>
+  <div class="role">
+    <span class="tag">Validador · code-review</span>
+    <h3>Um <code>/code-review</code>, na branch inteira</h3>
+    <p>Roda <strong>uma vez</strong>, quando todos os tickets terminaram, sobre a branch de integração. Os eixos Standards e Spec são relatados separadamente.<a class="cite" href="#f2">[2]</a></p>
+    <p>Só lê o código. Todos os achados vão para <em>um</em> desenvolvedor corretor.</p>
+    <p><span class="tag-new">v1.3.2</span> O eixo Standards procura no repositório todos os arquivos de padrões e sempre inclui <code>CODING_STANDARDS.md</code> e <code>CONTRIBUTING.md</code> quando existem.</p>
+  </div>
+</div>
+
+<div class="note">
+  <strong>Decisões que o v1.3 já tomou:</strong>
+  <ul>
+    <li><em>Revisão duplicada:</em> resolvida. O desenvolvedor roda <code>/tdd</code> e não <code>/implement</code>, que chamaria o <code>/code-review</code> no fim.</li>
+    <li><em>Worktree por ticket:</em> sim, todas partindo da branch de integração.</li>
+    <li><em>GitHub:</em> o objetivo é a branch de integração, não um PR.<a class="cite" href="#f3">[3]</a> Os workers não postam nada, como o preamble exige. O coordenador cuida do PR em rascunho e do <code>/pr</code>.</li>
+  </ul>
+</div>
+
+<h2>5. Nomes que mudaram (v1.1 a v1.3)</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Instalado em você</th><th>v1.3</th><th>Efeito no curso</th></tr></thead>
+<tbody>
+<tr><td><code>/to-prd</code> (PRD)</td><td><code>/to-spec</code> (spec)</td><td>“Spec” passa a ser o termo do curso</td></tr>
+<tr><td><code>/to-issues</code> (issues)</td><td><code>/to-tickets</code> (tickets com arestas de bloqueio)</td><td>“Ticket” e “frontier”</td></tr>
+<tr><td><code>/review</code></td><td><code>/code-review</code></td><td>O validador usa o novo</td></tr>
+<tr><td><code>CONTEXT.md</code></td><td><code>GLOSSARY.md</code> (o <code>/setup-matt-pocock-skills</code> v1.3.2 <em>oferece</em> o <code>git mv</code>)</td><td>O laboratório continua com <code>CONTEXT.md</code>, porque é ele que as suas skills instaladas leem. Se rodar o setup novo, recuse a renomeação.</td></tr>
+<tr><td>—</td><td><code>/implement-spec</code>, <code>/pr</code>, <code>/retro</code></td><td>Base dos papéis desta lição</td></tr>
+<tr><td><code>/resolving-merge-conflicts</code></td><td>Removida (“preocupação do harness”)</td><td>Conflito vira escalação do testador</td></tr>
+</tbody>
+</table>
+</div>
+<p>Fontes: <a href="https://github.com/mattpocock/skills/blob/main/CHANGELOG.md">CHANGELOG</a> e <a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md">notas do v1.3</a>.</p>
+
+<h2>6. Na prática: 3 minutos</h2>
+<p>Num terminal do Orca (WSL), todos comandos só de leitura:</p>
+<pre><code># 1. Quais skills do fluxo v1.3 você tem instaladas?
+ls ~/.claude/skills | grep -E "to-spec|to-tickets|implement-spec|code-review|^pr$|retro"
+
+# 2. Onde fica a frontier no Orca?
+orca-ide orchestration task-list --help
+
+# 3. Como basear a worktree de um desenvolvedor na branch de integração?
+orca-ide orchestration worker-start --help | grep -E -- "--base-branch|--worktree|--model"</code></pre>
+<p>Se o comando 1 não listar nada, você confirmou na prática que a sua instalação ainda é anterior ao v1.1. Atualizar ou não é a primeira decisão da próxima conversa (veja a seção 8).</p>
+
+<h2>7. Pratique sem olhar para cima</h2>
+<p>Saída de um <code>/to-tickets</code> para uma spec hipotética publicada como <strong>#11</strong>:</p>
+<pre><code>01  Calcular índice acumulado         Blocked by: None
+02  Validar datas de entrada          Blocked by: None
+03  Exportar acumulado para planilha  Blocked by: 01
+04  Painel de acumulado por período   Blocked by: 01, 03</code></pre>
+
+<div class="quiz" data-quiz="q1"></div>
+<script type="application/json" id="q1">[
+  {"q": "A spec #11 corresponde a qual primitiva do Orca?",
+   "options": ["Uma Run com o objetivo", "Uma Task com o spec", "Um Dispatch com a spec", "Um gate com a decisão"],
+   "answer": 0,
+   "why": "A Run é o espaço de nomes durável da feature inteira. Cada ticket vira uma Task dentro dela."},
+  {"q": "O ticket 03 diz “Blocked by: 01”. Como o coordenador expressa isso?",
+   "options": ["task-create com --deps apontando o 01", "worker-start só depois do merge manual", "gate-create pedindo sua aprovação para começar", "send para @all avisando a ordem"],
+   "answer": 0,
+   "why": "Aresta de bloqueio vira <code>--deps</code>. Gates são para decisões do coordenador, não para ordenar tickets."},
+  {"q": "O que é a frontier, e onde o coordenador a enxerga?",
+   "options": ["Tickets desbloqueados, vistos por task-list --ready", "Tickets concluídos, vistos por worker-list --run", "Tickets bloqueados, vistos por gate-list --task", "Todos os tickets, vistos por run-show"],
+   "answer": 0,
+   "why": "Frontier são os tickets cujos bloqueadores terminaram. No início ela tem 01 e 02. Depois do merge do 01, entra o 03."},
+  {"q": "Onde cada desenvolvedor (implementer) escreve o código do ticket?",
+   "options": ["Worktree própria criada da branch de integração", "Na worktree do coordenador, direto na main", "Na branch de integração, todos juntos nela", "Numa worktree única compartilhada por todos eles"],
+   "answer": 0,
+   "why": "O <code>/implement-spec</code> manda: cada implementer na sua worktree, na sua branch, baseada na integração. No Orca isso é <code>--worktree new-top-level --base-branch</code>."},
+  {"q": "Quando roda o /code-review no fluxo do /implement-spec?",
+   "options": ["Uma vez, na branch de integração completa", "A cada ticket, antes do merge dele", "Nunca, porque o /tdd já cobre tudo", "Só depois de abrir o PR final"],
+   "answer": 0,
+   "why": "Os implementers só rodam <code>/tdd</code>. A revisão em dois eixos acontece uma vez, quando todo o grafo terminou."},
+  {"q": "O validador achou falhas. Quem corrige o código?",
+   "options": ["Um desenvolvedor, numa Dispatch de correção", "O coordenador, editando direto o arquivo", "O próprio validador, antes do worker_done", "O testador, durante o próximo merge"],
+   "answer": 0,
+   "why": "O v1.3 manda todos os achados para um único implementer corretor. No Orca, o coordenador só sintetiza e despacha."},
+  {"q": "No meio do /tdd, a seam a testar não foi confirmada. O desenvolvedor:",
+   "options": ["Usa orchestration ask e aguarda resposta", "Pergunta no próprio terminal, como sempre", "Decide sozinho e anota no commit", "Encerra com worker_done e outcome succeeded"],
+   "answer": 0,
+   "why": "O <code>/tdd</code> não escreve teste em seam não confirmada. O preamble substitui o <code>AskUserQuestion</code> por <code>orchestration ask</code>."},
+  {"q": "Com o /to-tickets v1.3.2 publicando no GitHub, onde o coordenador acha os bloqueadores de um ticket?",
+   "options": ["Nas dependências nativas, via gh --json blockedBy", "Na seção Blocked by escrita no corpo do ticket", "Nos comentários que o /to-tickets deixa na spec", "No label ready-for-agent aplicado a cada ticket"],
+   "answer": 0,
+   "why": "O v1.3.2 grava o bloqueio como dependência nativa e omite a seção “Blocked by” quando faz isso. O seu /to-issues instalado ainda escreve no corpo."},
+  {"q": "Qual é o objetivo final do /implement-spec?",
+   "options": ["A branch de integração completa", "Um PR aberto por ticket", "Os tickets fechados à mão", "Um commit direto na main"],
+   "answer": 0,
+   "why": "“The goal is the integration branch, not a PR.” Um PR em rascunho só aparece se o tracker fecha issues por PR ou se você pedir."}
+]</script>
+
+<h2>8. Para a próxima conversa</h2>
+<p><strong>Decisão 1, tomada:</strong> o v1.3 fica como referência e a instalação atual continua. Na prática, o desenvolvedor usa o seu <code>/tdd</code> (com modo AFK), o validador usa o seu <code>/review</code> (o mesmo em dois eixos do <code>/code-review</code>) e os tickets vêm do seu <code>/to-issues</code>.</p>
+<p style="color:var(--muted)"><s>Atualizar as skills?</s> O <code>npx skills update</code> traz o v1.3.2 (última versão, de 29/10), mas pode sobrescrever suas customizações: o gate do <code>prd-reviewer</code> no <code>to-prd</code>, a regra de DDL no <code>to-issues</code> e o modo AFK no <code>tdd</code>. Elas teriam de ser portadas para <code>to-spec</code>, <code>to-tickets</code> e <code>tdd</code>.</p>
+<p><strong>Decisão 2: modelo por papel.</strong> Proposta inicial:</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Papel</th><th>Proposta</th><th>Raciocínio</th></tr></thead>
+<tbody>
+<tr><td>Coordenador</td><td>Opus</td><td>Lê o grafo, valida <code>worker_done</code>, decide merges e ondas. Um erro aqui se espalha.</td></tr>
+<tr><td>Validador</td><td>Opus</td><td>Julgar spec e padrões na branch inteira é a tarefa de maior julgamento.</td></tr>
+<tr><td>Desenvolvedor</td><td>Sonnet</td><td>Volume alto, guiado por ticket + seams confirmadas.</td></tr>
+<tr><td>Testador / integrador</td><td>Haiku</td><td>Merge limpo + suíte é mecânico. Conflito ou teste vermelho vira escalação para o Opus em vez de ser resolvido ali.</td></tr>
+</tbody>
+</table>
+</div>
+
+<section class="source">
+  <h2>Fonte primária desta lição</h2>
+  <p><a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/implement-spec/SKILL.md"><code>implement-spec/SKILL.md</code></a>, o próprio coordenador do Matt, com 9 passos, curto. Leia com o mapa da seção 3 aberto ao lado. Do lado do Orca: <code>orca-ide skills get orchestration</code>. Consulta rápida: <a href="../reference/mapa-pocock-orca.html">mapa Pocock ↔ Orca</a>.</p>
+</section>
+
+<section class="ask">
+  <h2>Ficou alguma dúvida?</h2>
+  <p>Pergunte no terminal. Por exemplo: “por que o Matt acha o loop de agente pior que o determinístico?” ou “como o testador sabe que o merge colidiu?”.</p>
+</section>
+
+<ol class="note" style="font-size:.8rem">
+  <li id="f1"><code>ask-matt/SKILL.md</code> v1.3: “The main flow” e “Context hygiene”.</li>
+  <li id="f2"><code>implement-spec/SKILL.md</code>: grafo de tarefas, frontier, steps 1 a 9.</li>
+  <li id="f3"><a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md">Notas do v1.3</a>: três loops, limites conhecidos, “the goal is the integration branch”.</li>
+  <li id="f4"><code>orca-ide skills get orchestration</code> + referência <code>coordinator-loop.md</code> (1.4.237: “Ready waves”, “Review ownership”; na 1.4.314: “Task DAGs”, <em>“On every wake, start the Tasks task-list --ready shows”</em>).</li>
+  <li id="f5"><code>orca-ide orchestration worker-start --help</code> e referência <code>placement-and-remote.md</code>.</li>
+  <li id="f6"><code>tdd/SKILL.md</code> v1.3: “Test only at pre-agreed seams”.</li>
+  <li id="f7"><a href="https://github.com/mattpocock/skills/releases/tag/v1.3.2">Release v1.3.2</a> (2026-10-29), PRs #1341 (contexto novo por subagente), #1188 (sub-issues e bloqueio nativo no <code>to-tickets</code>), #1192 (<code>tdd</code>), #1208 (<code>code-review</code>) e #1228 (<code>setup</code>). Cópias das skills em <code>.sources/pocock-v132/</code>.</li>
+</ol>
+
+<nav class="lesson-nav" data-course="0001" data-root="../"></nav>
+
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/course.js"></script>
+</body>
+</html>

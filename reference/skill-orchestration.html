@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill orchestration</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+<main>
+
+<header class="lesson">
+  <p class="kicker">Referência · Skill orchestration (conferida no Orca 1.4.314, 2026-12-19)</p>
+  <h1>Skill orchestration: consulta rápida</h1>
+  <p class="lede">O que a skill é, como o agente a usa e onde ela termina e a CLI começa. Fonte: <code>~/.claude/skills/orchestration/SKILL.md</code> e <code>orca-ide skills get orchestration</code> (cópia em <code>.sources/orca-1.4.314/</code>). Lição: <a href="../lessons/0004-skill-orchestration.html">0004</a>.</p>
+</header>
+
+<h2>Três camadas</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Camada</th><th>Onde</th><th>Conteúdo</th><th>Muda quando</th></tr>
+  <tr><td>1. Stub (75 linhas)</td><td><code>~/.claude/skills/orchestration</code> → <code>~/.agents/skills/orchestration/SKILL.md</code></td><td>Gatilho e roteamento (<code>description</code>), escolha do executável, “rode <code>skills get</code> primeiro”</td><td>Raramente (última: 21/11)</td></tr>
+  <tr><td>2. Guia (~220 linhas)</td><td><code>orca-ide skills get orchestration</code></td><td><em>Recipe</em>, <em>When Orca wakes you</em>, <em>Task spec</em>, <em>Safety</em>, <em>References</em></td><td>A cada versão do Orca</td></tr>
+  <tr><td>2b. Referências</td><td><code>… --reference &lt;nome&gt;</code></td><td>Sete documentos, carregados quando a situação pede</td><td>A cada versão</td></tr>
+  <tr><td>3. CLI</td><td><code>orca-ide orchestration &lt;verbo&gt;</code></td><td>Grava Run, Task, Dispatch e mensagens no runtime</td><td>É a única que muda estado</td></tr>
+</table>
+</div>
+
+<h2>Comandos do guia</h2>
+<pre><code>orca-ide skills get orchestration                          # kernel (~220 linhas)
+orca-ide skills get orchestration --references             # lista as 7 referências
+orca-ide skills get orchestration --reference &lt;nome&gt;       # uma referência
+orca-ide skills get orchestration --full                   # kernel + todas (~690 linhas)</code></pre>
+
+<h2>Escolha do executável (ordem do stub)</h2>
+<ol>
+  <li><code>ORCA_CLI_COMMAND</code>, se definido. Nos terminais e chats do Orca no WSL: <code>~/.orca/cli/bin/orca</code> (CLI nativa).</li>
+  <li><code>orca-dev</code>, num checkout de desenvolvimento do Orca.</li>
+  <li><code>orca-ide</code>, no Linux fora de um terminal do Orca. <strong>Nunca</strong> <code>orca</code> puro ali (leitor de tela do GNOME).</li>
+  <li><code>orca</code>, nos outros casos.</li>
+</ol>
+<p>Se o executável escolhido falhar, reportar o erro e parar. Não trocar de executável.</p>
+
+<h2>Roteamento (description do stub)</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Gatilho</th><th>Papel</th><th>Usa</th></tr>
+  <tr><td>Pedido de workers do Orca ou supervisão (DAG, gate, ask/reply); dividir mudança de código entre agentes/worktrees/branches; outro agente nomeado</td><td>Coordenador</td><td>orchestration</td></tr>
+  <tr><td>Preamble com IDs de Task e Dispatch</td><td>Worker</td><td>O preamble; <code>ask</code>; <code>worker_done</code></td></tr>
+  <tr><td>“Passe para outro agente/worktree”, nada de volta</td><td>Handoff</td><td><code>orca-cli</code>; nada de Run/Task/Dispatch</td></tr>
+  <tr><td>Busca, leitura, pesquisa no workspace, sem pedido de workers</td><td>Agente comum</td><td>Subagentes do próprio Claude, mesmo em paralelo</td></tr>
+</table>
+</div>
+<p>“Never substitute a non-Orca subagent tool when the user asked for Orca orchestration.”</p>
+
+<h2>Receita do coordenador (1.4.314)</h2>
+<ul>
+  <li><code>--environment local</code> em <code>run-create</code>, <code>task-*</code>, <code>worker-start</code> e <code>worker-list</code>.</li>
+  <li>Aspas <strong>simples</strong> em <code>--body</code>, <code>--subject</code>, <code>--question</code> e <code>--note</code>. Texto de várias linhas por arquivo (<code>--spec-file</code>, <code>--body-file</code>). Nunca heredoc.</li>
+  <li>Até ~4 workers por vez num único comando de shell (<code>parallel-start</code>). Depois, <strong>terminar o turno</strong>: o Orca acorda o coordenador.</li>
+  <li>Worktree: <code>current</code>; <code>new-child --name</code> (filha da sua; padrão de bots para código); <code>new-top-level --repo id:&lt;repoId&gt; --name</code>.</li>
+  <li><code>--model</code> só se o usuário pediu. Se não for do agente atual: <code>agent models</code>.</li>
+  <li>Se um <code>worker-start</code> ou <code>send</code> falhar: fazer só o que a CLI imprimir, nunca relançar por conta própria.</li>
+  <li>Ao acordar: <code>question</code> → <code>reply</code> (ou perguntar ao usuário e avisar o worker); <code>escalation</code> com <code>stopReason</code> → <code>worker-show</code> antes de agir; <code>worker_done</code> fecha a Task.</li>
+  <li>Worker terminado aceita trabalho novo por <code>send --to dispatch:&lt;id&gt;</code> (reabre a conversa), só a partir da conversa que coordena a Run. Senão: <code>consumer_fenced</code>.</li>
+  <li>Workers fecham sozinhos (~2 min, <code>autoReleaseAt</code>), exceto os <code>--keep-open</code>/<code>worker-keep-open</code> e os de worktree nova com <code>keepOpenByDefault</code>.</li>
+  <li>Permissão de worker: <code>deny</code> recusa uma vez; <code>approve</code> aprova uma vez se a opção <em>Let coordinators approve worker permission prompts</em> estiver ligada.</li>
+</ul>
+
+<h2>Referências</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Situação</th><th>Referência</th></tr>
+  <tr><td>DAG de Tasks, várias Runs</td><td><code>coordinator-loop</code></td></tr>
+  <tr><td>Outro projeto ou máquina, worktree filha, SSH, WSL, servidor pareado</td><td><code>placement-and-remote</code></td></tr>
+  <tr><td>Mensagens para grupos</td><td><code>messaging-and-gates</code></td></tr>
+  <tr><td>Worker falhou ou desconhecido; retry, stop, reset</td><td><code>recovery-and-cleanup</code></td></tr>
+  <tr><td>Como um worker termina: settled, ended, destroyed</td><td><code>worker-teardown</code></td></tr>
+  <tr><td>Vários workers independentes de uma vez</td><td><code>parallel-start</code></td></tr>
+  <tr><td>Argv ou layout de terminal fora do comum</td><td><code>low-level-topology</code></td></tr>
+</table>
+</div>
+
+<h2>Comandos aposentados</h2>
+<p><code>coordinator-start</code>, <code>coordinator-stop</code>, <code>run</code>, <code>run-stop</code>: sem efeito na 1.4.240; na 1.4.314, <code>Unknown command</code>. “A Run … does not schedule or place workers”: quem despacha é o coordenador, a cada vez que acorda.</p>
+
+<h2>Histórico: mudanças na 1.4.309</h2>
+<p>O guia foi reescrito (cópias em <code>.sources/orca-1.4.309/</code>). O que mudou para o curso:</p>
+<div class="table-wrap">
+<table>
+  <tr><th>Antes (1.4.240)</th><th>Agora (1.4.309)</th></tr>
+  <tr><td>Coordenador espera com <code>check --wait</code></td><td>Agente <strong>termina o turno</strong>; o Orca acorda. “Never poll or run watch scripts.”</td></tr>
+  <tr><td><code>check</code> + <code>--ack</code> da Delivery</td><td>O <code>check</code> que consome já marca o lote; sem <code>--ack</code>. Script observador: <code>--peek</code>.</td></tr>
+  <tr><td><code>worker-release</code> antes do ack, sempre</td><td>Liberação automática ≈2 min após <code>worker_done</code> aceito (<code>autoReleaseAt</code>); worktree nova pode vir <code>keepOpenByDefault</code></td></tr>
+  <tr><td><code>succeeded</code> = deu certo</td><td><code>succeeded</code> = terminei, mesmo com problemas no corpo; <code>failed</code> = não consegui trabalhar. Para só seguir com bom resultado, não use dependência: decida você</td></tr>
+  <tr><td><code>--spec "…"</code></td><td>Texto de várias linhas sempre por <code>--spec-file</code> / <code>--body-file</code>; nada de heredoc</td></tr>
+  <tr><td>Um <code>worker-start</code> por vez</td><td>Até ~4 em paralelo num comando de shell (<code>parallel-start</code>)</td></tr>
+  <tr><td>Worker acabado = acabou</td><td><code>send --to dispatch:&lt;id&gt;</code> a um worker terminado vira Task de continuação</td></tr>
+  <tr><td><code>worktree rm</code> tenta apagar a branch</td><td>Mantém a branch; <code>--delete-branch</code> apaga só se provar a integração</td></tr>
+  <tr><td>Referências: worker-contract, legacy-contract-migration…</td><td>coordinator-loop, placement-and-remote, messaging-and-gates, recovery-and-cleanup, worker-teardown, parallel-start, low-level-topology</td></tr>
+</table>
+</div>
+<p>Comandos de Run, Task e worker ganham <code>--environment local</code> para não cair num servidor pareado por engano.</p>
+
+<h2>Instalação e atualização</h2>
+<ul>
+  <li>No WSL, a cópia veio de <code>stablyai/orca</code> (ver <code>~/.agents/.skill-lock.json</code>).</li>
+  <li>Em outubro, <code>orca-ide skills install</code> recusava rodar no WSL (<code>invalid_environment</code>). Não reconferido desde que o WSL virou servidor pareado.</li>
+  <li>Na prática, não importa: o conteúdo vivo vem de <code>skills get</code>, sempre na versão do binário.</li>
+</ul>
+
+<nav class="lesson-nav" data-course="ref:skill-orchestration" data-root="../"></nav>
+
+</main>
+<script src="../assets/course.js"></script>
+</body>
+</html>

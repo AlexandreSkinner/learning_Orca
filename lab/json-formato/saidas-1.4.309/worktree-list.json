@@ -1,0 +1,29 @@
+{
+  "id": "9b23449d-44e4-49f1-8014-c050c868c2a6",
+  "ok": true,
+  "result": {
+    "worktrees": [],
+    "hostScope": {
+      "hostIds": [],
+      "omittedHostIds": [
+        "local",
+        "runtime:wsl%3Aubuntu-24.04"
+      ],
+      "omittedHostSelectors": [
+        {
+          "hostId": "local",
+          "selector": null
+        },
+        {
+          "hostId": "runtime:wsl%3Aubuntu-24.04",
+          "selector": "--environment 'Ubuntu-24.04 (WSL)'"
+        }
+      ]
+    },
+    "totalCount": 0,
+    "truncated": false
+  },
+  "_meta": {
+    "runtimeId": "a0e29fdf-17ff-4f01-b7bb-ba0f74dfe293"
+  }
+}

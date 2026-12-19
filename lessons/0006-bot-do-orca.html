@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O bot do Orca</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+
+<header class="lesson">
+  <p class="kicker">Lição 0006 · Recurso novo (Bots, lançado como beta na 1.4.265)</p>
+  <h1>O bot do Orca: um coordenador que tem casa</h1>
+  <p class="lede">Até aqui, o coordenador do seu time era um Opus aberto num terminal: quando a sessão fecha, ele some. O Orca 1.4.265 trouxe os <strong>bots</strong>: agentes com nome, pasta, memória e caixa de entrada, que recebem pedidos de vários lugares e passam o código para workers. Esta lição mostra o que é um bot e põe o primeiro para rodar, só lendo.</p>
+</header>
+
+<div class="win">
+  <strong>Ganho desta lição:</strong> você cria o seu primeiro bot pela IDE, com permissão segura, descobre onde ele mora no seu computador e sabe dizer em uma frase como ele difere de um coordenador no terminal, de um worker e de uma automação.
+</div>
+
+<h2>1. O que é um bot</h2>
+
+<p>Nas palavras da doc oficial: <em>“A bot takes jobs from its chat, Slack, Linear, GitHub or a schedule. It works on your computer with your own Claude Code or Codex […] and reports back where you asked. When it needs a decision, it waits for you in Orca.”</em><a class="cite" href="#f1">[1]</a> E logo depois: <em>“Each bot has a name, a purpose, a memory and automations, and lives in a folder on one computer.”</em><a class="cite" href="#f1">[1]</a></p>
+
+<p>Ou seja, o bot <strong>não é um modelo novo</strong>. Por baixo roda o mesmo Claude Code que você já usa, com a sua conta. O que o Orca acrescenta é a parte que dura:</p>
+
+<div class="roles">
+  <div class="role"><span class="tag">Casa</span><h3>Uma pasta num computador</h3><p>A identidade, a memória e as habilidades dele são arquivos comuns nessa pasta.<a class="cite" href="#f2">[2]</a> Ele <em>fica</em> no computador que você escolher ao criá-lo.<a class="cite" href="#f1">[1]</a></p></div>
+  <div class="role"><span class="tag">Caixa de entrada</span><h3>Home Chat + conectores</h3><p>Você fala com ele no Home Chat. Com conectores, ele também atende menções no Slack, no GitHub e no Linear, além de webhooks.<a class="cite" href="#f3">[3]</a></p></div>
+  <div class="role"><span class="tag">Mãos</span><h3>Workers em worktrees novas</h3><p>Para mudar código, ele passa o trabalho a um worker <em>“in its own new workspace (a git worktree), so its changes stay out of your checkout.”</em><a class="cite" href="#f1">[1]</a></p></div>
+  <div class="role"><span class="tag">Relógio</span><h3>Automações</h3><p>Agenda (todo dia às 9h), lembrete único ou evento (CI falhou, PR com conflito).<a class="cite" href="#f4">[4]</a></p></div>
+</div>
+
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-label="Pedidos chegam do Home Chat, Slack, GitHub, Linear e agenda ao bot; o bot passa o código a workers em worktrees novas; o PR volta ao bot">
+  <rect class="svg-box" x="10" y="20"  width="150" height="30" rx="6"/><text class="svg-text" x="85" y="40" text-anchor="middle">Home Chat (você)</text>
+  <rect class="svg-box" x="10" y="60"  width="150" height="30" rx="6"/><text class="svg-text" x="85" y="80" text-anchor="middle">Slack · GitHub · Linear</text>
+  <rect class="svg-box" x="10" y="100" width="150" height="30" rx="6"/><text class="svg-text" x="85" y="120" text-anchor="middle">Webhook</text>
+  <rect class="svg-box" x="10" y="140" width="150" height="30" rx="6"/><text class="svg-text" x="85" y="160" text-anchor="middle">Automação (agenda)</text>
+  <path class="svg-line" d="M160 35 L240 85"/><path class="svg-line" d="M160 75 L240 90"/>
+  <path class="svg-line" d="M160 115 L240 100"/><path class="svg-line" d="M160 155 L240 110"/>
+  <rect class="svg-accent" x="240" y="45" width="170" height="110" rx="8"/>
+  <text class="svg-text"  x="325" y="72"  text-anchor="middle">Bot</text>
+  <text class="svg-small" x="325" y="94"  text-anchor="middle">pasta · memória</text>
+  <text class="svg-small" x="325" y="110" text-anchor="middle">Who can ask · conectores</text>
+  <text class="svg-small" x="325" y="126" text-anchor="middle">roda no seu Claude Code</text>
+  <path class="svg-line" d="M410 85 H470"/><path class="svg-line" d="M464 80 L470 85 L464 90"/>
+  <rect class="svg-box" x="470" y="55" width="160" height="60" rx="8"/>
+  <text class="svg-text"  x="550" y="80"  text-anchor="middle">Worker</text>
+  <text class="svg-small" x="550" y="98"  text-anchor="middle">worktree nova sob o bot</text>
+  <path class="svg-line-accent" d="M550 115 V180 H325 V155"/>
+  <text class="svg-small" x="440" y="196" text-anchor="middle">branch + PR voltam ao bot</text>
+  <text class="svg-small" x="325" y="220" text-anchor="middle">Slack, GitHub, Linear e webhooks passam pelo Orca Cloud; o trabalho roda no seu computador</text>
+</svg>
+<figcaption>O bot é uma caixa de entrada durável com um Claude Code por trás. Código nunca é escrito na pasta do bot nem no seu checkout: vai para um worker.</figcaption>
+</figure>
+
+<h2>2. Bot, coordenador, worker, automação</h2>
+
+<p>Você já conhece três dessas peças. A diferença está em <strong>quanto tempo cada uma vive</strong> e <strong>de onde vem o pedido</strong>:</p>
+
+<div class="table-wrap">
+<table>
+  <tr><th>Peça</th><th>Vive quanto</th><th>Quem faz o pedido</th><th>Onde você viu</th></tr>
+  <tr><td><strong>Coordenador no terminal</strong></td><td>Uma sessão do Claude</td><td>Você, digitando</td><td>Ensaio 0005</td></tr>
+  <tr><td><strong>Worker</strong></td><td>Uma tarefa (até o <code>worker_done</code>)</td><td>O coordenador, pelo preamble</td><td>Lições 0002 e 0005</td></tr>
+  <tr><td><strong>Automação</strong></td><td>Cada disparo é um run curto</td><td>Um horário ou um evento</td><td><code>orca-ide automations</code> (novo)</td></tr>
+  <tr><td><strong>Bot</strong></td><td>Até você apagá-lo</td><td>Você, colegas autorizados, eventos</td><td>Esta lição</td></tr>
+</table>
+</div>
+
+<p>Um bot <em>usa</em> as outras três: tem automações próprias, despacha workers com a mesma orquestração da lição 0004 e, no fundo, age como um coordenador que não esquece. O guia do binário diz isso direto: para código, o bot roda <code>skills get orchestration</code> e cria o worker numa worktree filha.<a class="cite" href="#f5">[5]</a></p>
+
+<h3>Duas regras de identidade</h3>
+<p>O guia que o Orca entrega ao bot abre com elas:<a class="cite" href="#f5">[5]</a></p>
+<ol>
+  <li><strong>Trabalho é feito como você</strong>, o dono, com a ferramenta do próprio serviço: <code>gh</code> para o GitHub. Commits, pushes e comentários saem na sua conta.</li>
+  <li><strong>A resposta no lugar onde ele foi chamado sai como o bot</strong> (<code>orca bot reply</code>). No Slack, tudo sai como o bot.</li>
+</ol>
+<p>Consequência séria: quem estiver na lista <strong>Who can ask</strong> usa o <em>seu</em> acesso. <em>“Their requests use your access, not their own.”</em><a class="cite" href="#f2">[2]</a> Por padrão, só você pode pedir.<a class="cite" href="#f1">[1]</a></p>
+
+<p class="note">Por isso os comandos <code>orca bot …</code>, <code>orca slack …</code> e <code>orca gmail …</code> estão no <code>--help</code>, mas não são para você digitar no WSL. São as ferramentas do bot durante um run (o <code>--help</code> fala com ele: “Answer, as this bot, in the issue, pull request or thread that woke this run”). Você cria e configura bots pela IDE.</p>
+
+<h3>Dois cuidados no seu ambiente</h3>
+<ul>
+  <li><strong>Permissão padrão:</strong> <em>“Orca's default chat permission is Full access.”</em> Para bots que outras pessoas podem acionar, a doc recomenda <strong>Ask for approval</strong>.<a class="cite" href="#f2">[2]</a> As outras opções são Accept edits e Approve for me, conforme o agente.</li>
+  <li><strong>Windows:</strong> no macOS e no Linux, os chats de bot sobrevivem a um reinício do Orca; <em>“chats on Windows or remote hosts still end with the app.”</em><a class="cite" href="#f1">[1]</a> E o bot só trabalha com o computador ligado e online. Pedidos do Slack, do GitHub e do Linear esperam até um dia.<a class="cite" href="#f1">[1]</a></li>
+</ul>
+
+<h2>3. Prática (≈10 minutos, pela IDE, só leitura)</h2>
+
+<p>Você vai criar um bot de estudo que <strong>não altera nada</strong>. Antes de cada passo, diga a si mesmo o que espera ver. Como o recurso é novo e eu não consigo abrir a sua IDE, as respostas abaixo dizem <em>o que a doc promete</em>. Se a sua tela mostrar outra coisa, cole aqui: essa diferença é o dado mais valioso da lição.</p>
+
+<ol>
+  <li><strong>Ache a seção Bots.</strong> Com o Orca aberto, procure <strong>Bots</strong> na barra lateral. Se não aparecer, ligue em <strong>Settings → Bots → Enable bots</strong>.
+    <details><summary>Resposta (abra depois de olhar)</summary>
+    <p>A doc diz que os bots vêm ligados por padrão.<a class="cite" href="#f1">[1]</a> O seu Orca está na 1.4.313, bem depois da 1.4.265 que os introduziu,<a class="cite" href="#f6">[6]</a> então a seção deve estar lá. Vale nota: Bots e Projetos aparecem lado a lado na barra lateral, mas um bot <strong>não</strong> é um projeto. Ele mora na própria pasta e chega aos seus projetos por workers.</p></details></li>
+
+  <li><strong>Crie o bot.</strong> <strong>+</strong> (New bot or group) → <strong>New bot</strong> → <strong>Start from scratch</strong>. Preencha:
+    <div class="table-wrap"><table>
+      <tr><th>Campo</th><th>Valor</th></tr>
+      <tr><td>Nome</td><td><code>lab-indices</code></td></tr>
+      <tr><td>Who it is and what it does</td><td>“Acompanho o projeto Indices_Financeiros para o meu dono. Só leio e explico. Não altero código, não abro PR e não posto em lugar nenhum sem pedido explícito.”</td></tr>
+      <tr><td>Onde roda</td><td>Este computador · Claude Code · Sonnet (use <strong>Change</strong> se vier outro)</td></tr>
+    </table></div>
+    Não clique em <strong>Create</strong> ainda: leia o resumo. <em>“Nothing is created until you do.”</em><a class="cite" href="#f1">[1]</a> Agora crie.
+    <details><summary>Resposta (abra depois de criar)</summary>
+    <p>Sonnet basta: o bot só vai ler e conversar. A doc diz que dá para trocar o agente depois, pelo <strong>seletor de agente no Home Chat</strong>: a conversa segue com o agente novo, que vira o padrão para automações e chats novos.<a class="cite" href="#f1">[1]</a> Desde a 1.4.311, a troca mantém o histórico do Home Chat. Vale nota: “Este computador” é o Windows, onde o Orca roda. Os seus repositórios estão no WSL. O passo 4 mostra de que lado a pasta do bot ficou.</p></details></li>
+
+  <li><strong>Troque a permissão antes de conversar.</strong> Nas configurações do bot (ou no seletor de permissão do Home Chat), escolha <strong>Ask for approval</strong>.
+    <details><summary>Resposta</summary>
+    <p>O padrão é Full access.<a class="cite" href="#f2">[2]</a> Com Ask for approval, qualquer escrita ou comando arriscado para e pede o seu ok, e você vê exatamente o que o bot tenta fazer. Para um bot de estudo, isso vale mais que a velocidade. Lembre a lição 0002: o <code>user_takeover</code> nasceu de um humano interagindo com a aba de um <em>worker</em>. O Home Chat do bot é feito para você interagir, então aprovar aqui não tem esse efeito colateral.</p></details></li>
+
+  <li><strong>Pergunte onde ele mora.</strong> No Home Chat, envie:
+    <pre><code>Em qual pasta você mora? Liste os arquivos dela e diga, em uma linha cada,
+para que serve cada um. Depois rode `orca bot connectors` e me diga o que está
+conectado. Não altere nada.</code></pre>
+    <details><summary>Resposta (abra depois de ele responder)</summary>
+    <div class="table-wrap"><table>
+      <tr><th>O que procurar</th><th>O que a doc diz</th><th>Por que importa</th></tr>
+      <tr><td>Caminho da pasta</td><td>Um bot <em>“lives in a folder on one computer”</em><a class="cite" href="#f2">[2]</a></td><td><code>C:\…</code> (Windows) ou <code>/home/…</code> (WSL)? Define onde rodam os comandos dele, inclusive o <code>gh</code>.</td></tr>
+      <tr><td>Arquivo de memória</td><td>O guia cita um <code>MEMORY.md</code>; a memória é arrumada toda noite, com <strong>Undo</strong><a class="cite" href="#f1">[1]</a><a class="cite" href="#f5">[5]</a></td><td>É o que sobrevive entre conversas. O coordenador do terminal não tem nada parecido.</td></tr>
+      <tr><td>Identidade</td><td><em>“Its soul, memory and abilities are plain files in its folder.”</em><a class="cite" href="#f2">[2]</a></td><td>O texto “Who it is and what it does” deve estar num desses arquivos.</td></tr>
+      <tr><td><code>bot connectors</code></td><td>Mostra, por serviço, a ferramenta, em nome de quem age e se está conectado<a class="cite" href="#f5">[5]</a></td><td>Deve vir sem nada conectado. Slack, GitHub e Linear exigem login no Orca Cloud.<a class="cite" href="#f3">[3]</a></td></tr>
+    </table></div>
+    <p>Cole aqui o caminho e a lista de arquivos: eu registro nas notas do curso e na referência.</p></details></li>
+
+  <li><strong>Peça um plano, não uma ação.</strong> Envie:
+    <pre><code>Se eu pedisse uma mudança de código no Indices_Financeiros, quais passos você
+seguiria e quais comandos do Orca usaria? Só descreva, não execute.</code></pre>
+    <details><summary>Resposta (abra depois de ele responder)</summary>
+    <p>Uma boa resposta cita <code>skills get orchestration</code> e um <code>worker-start</code> com <code>--worktree new-child --repo &lt;projeto&gt;</code>, ou seja, uma worktree nova, filha do bot.<a class="cite" href="#f5">[5]</a> É o mesmo vocabulário das lições 0002 e 0004. Se ele disser que vai editar direto no seu checkout, ou abrir um subagente interno do Claude, anote: é sinal de que não carregou o guia.</p></details></li>
+</ol>
+
+<h2>4. Onde isso encaixa na missão</h2>
+
+<p>A sua missão termina em <code>/pr</code> e <code>/retro</code>. O ponto fraco do ensaio 0005 é o fim: depois que o PR existe, ninguém fica de olho. O bot tem uma automação feita para isso, o <code>watch-pr</code>, que espera o próximo evento do PR (CI terminou, conflito, merge, review) por até 2 horas e acorda o bot.<a class="cite" href="#f4">[4]</a> Também há eventos como <code>github.ci_failed</code> e <code>github.pr_conflicted</code>. Isso tudo depende do conector do GitHub, assunto da <a href="0008-vigiar-o-pr.html">lição 0008</a>.</p>
+
+<p class="note">Com franqueza: Bots estreou como recurso <strong>beta</strong> na 1.4.265<a class="cite" href="#f6">[6]</a>. A documentação atual já não usa esse termo, mas o recurso continua mudando a cada versão. No Windows e em hosts remotos, como o seu WSL pareado, um chat em andamento ainda <strong>termina quando o app fecha</strong>. O histórico fica guardado, mas o trabalho em curso é interrompido<a class="cite" href="#f1">[1]</a>. Ainda não sabemos se o bot substitui o coordenador no terminal ou se só o complementa. A prática de hoje serve para descobrir isso no seu ambiente.</p>
+
+<h2>5. Retrieval</h2>
+<p>Antes do quiz, responda em voz alta: <em>se o bot roda o mesmo Claude Code do seu terminal, o que exatamente o Orca acrescenta?</em> Depois confira no quiz.</p>
+
+<div class="quiz" data-quiz="q6"></div>
+<script type="application/json" id="q6">[
+ {"q": "O que um bot tem que o coordenador Opus do ensaio 0005, num terminal, não tem?",
+  "options": ["Pasta, memória e caixa que duram entre sessões", "Permissão exclusiva para criar Runs e workers", "Acesso a um modelo mais forte que o Opus 5.5", "Um laço interno que agenda os workers sozinho"],
+  "answer": 0,
+  "why": "“Each bot has a name, a purpose, a memory and automations, and lives in a folder on one computer.” O modelo e a CLI são os mesmos."},
+ {"q": "Um colega da lista <em>Who can ask</em> pede ao seu bot um push. Com o acesso de quem?",
+  "options": ["Com o seu, o dono, no seu próprio computador", "Com o do colega que fez o pedido pelo Slack", "Com o da app do Orca, sem acesso de ninguém", "Com uma conta de serviço criada no Orca Cloud"],
+  "answer": 0,
+  "why": "“Their requests use your access, not their own.” Por isso a lista começa só com você."},
+ {"q": "O bot precisa mudar código do Indices_Financeiros. Onde a mudança acontece?",
+  "options": ["Num worker, numa worktree nova filha do bot", "Na pasta do bot, ao lado do arquivo de memória", "No seu checkout atual, na branch que está aberta", "No Orca Cloud, que devolve um patch já pronto"],
+  "answer": 0,
+  "why": "O trabalho vai para um worker “in its own new workspace (a git worktree)”, e volta como branch e PR."},
+ {"q": "Você quer que o bot revise os PRs abertos toda manhã às 9h. Que peça é essa?",
+  "options": ["Uma automação do bot com uma agenda diária", "Um conector novo do tipo agenda dentro do Orca", "Uma Run com uma tarefa que se repete todo dia", "Um worker que fica aberto o dia inteiro"],
+  "answer": 0,
+  "why": "Automações rodam por agenda, lembrete ou evento. A Run não agenda nada (lição 0004)."},
+ {"q": "O seu PC está desligado e alguém menciona o bot numa issue. O que acontece?",
+  "options": ["O pedido espera até um dia o PC voltar", "O Orca Cloud executa o pedido sozinho", "O pedido se perde e precisa ser refeito", "O GitHub roda o bot numa Action própria"],
+  "answer": 0,
+  "why": "O bot só trabalha com o computador ligado. Pedidos do Slack, GitHub e Linear esperam até um dia."},
+ {"q": "Por que trocar a permissão do bot antes de abrir a lista para colegas?",
+  "options": ["O padrão é Full access, sem pedir aprovação", "O padrão bloqueia a leitura de qualquer arquivo", "O padrão esconde o Home Chat do próprio dono", "O padrão desliga todos os conectores externos"],
+  "answer": 0,
+  "why": "“Orca's default chat permission is Full access.” Com outras pessoas pedindo, use Ask for approval."},
+ {"q": "Para quem foram escritos os comandos <code>orca bot reply</code> e <code>orca slack post</code>?",
+  "options": ["Para o próprio bot, durante um run dele", "Para você digitar no terminal do seu WSL", "Para o coordenador de uma Run qualquer", "Para o worker que encerra a sua tarefa"],
+  "answer": 0,
+  "why": "O texto é escrito para o bot: “Answer, as this bot, in the issue, pull request or thread that woke this run”. Você configura bots pela IDE."}
+]</script>
+
+<div class="source">
+  <h2>Fonte primária desta lição</h2>
+  <p><a href="https://orca.dev/docs/bots">Bots quickstart, nas docs do Orca</a>: criar, conversar, conectar e agendar. Leia em seguida <a href="https://orca.dev/docs/bots/security">Bot security</a>, que é curta e responde “com o acesso de quem?”. Para consulta rápida, use a <a href="../reference/bots-orca.html">referência de bots</a>.</p>
+</div>
+
+<div class="ask">
+  <h2>Ficou alguma dúvida?</h2>
+  <p>Pergunte ao seu professor (o agente). Por exemplo: “o bot pode ser o coordenador do ensaio 0005?”, “como ligo o conector do GitHub sem dar acesso demais?” ou “qual a diferença entre uma automação de bot e uma de projeto?”. E cole o caminho da pasta do bot e a lista de arquivos do passo 4.</p>
+</div>
+
+<ol class="note" style="font-size:.85rem">
+  <li id="f1"><a href="https://orca.dev/docs/bots">Orca docs: Bots quickstart</a> (lido em 2026-12-13; conferido de novo em 2026-12-17, na 1.4.313). O domínio onorca.dev agora redireciona para orca.dev.</li>
+  <li id="f2"><a href="https://orca.dev/docs/bots/security">Orca docs: Bot security</a>, seções sobre onde o bot mora, <em>Who can ask</em> e <em>Permissions</em>.</li>
+  <li id="f3"><a href="https://orca.dev/docs/bots/connectors">Orca docs: Bot connectors</a>, tabela “At a glance”.</li>
+  <li id="f4"><code>orca-ide skills get orca-cli --reference automations</code> (1.4.309; conferido de novo na 1.4.314), seção <em>Bot automations and events</em>. Cópias em <code>.sources/orca-1.4.309/</code> e <code>.sources/orca-1.4.314/</code>.</li>
+  <li id="f5"><code>orca-ide skills get orca-cli --reference bots</code> (1.4.309). Na 1.4.314, essa referência virou um índice curto com as duas regras de identidade, e os detalhes foram para guias por tópico (<code>slack</code>, <code>google</code>, <code>items</code>, <code>takeover</code>). A regra “código vai para <code>--worktree new-child</code>” passou para o guia de orquestração (<em>Recipe</em>). Cópias em <code>.sources/orca-1.4.309/</code> e <code>.sources/orca-1.4.314/</code>.</li>
+  <li id="f6"><a href="https://github.com/stablyai/orca/releases/tag/v1.4.265">Release v1.4.265</a>: “Introducing Orca Bots (Beta)”, 19 de novembro.</li>
+</ol>
+
+<nav class="lesson-nav" data-course="0006" data-root="../"></nav>
+
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/course.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "id": "8572c5d9-8da1-46cc-ae9a-61c2fa1f6f29",
+  "ok": true,
+  "result": {
+    "run": {
+      "id": "run_5e32025fb8c9",
+      "objective": "Teste de formato JSON (descartável)",
+      "coordinator_handle": "term_2ba6a2a0-4c08-47c1-b3e8-77d989ec290a",
+      "consumer_generation": 1,
+      "legacy": 0,
+      "created_at": "2026-10-25T23:05:10Z",
+      "updated_at": "2026-10-25T23:05:10Z"
+    }
+  },
+  "_meta": {
+    "runtimeId": "42d5456d-1638-4c77-8c8f-1a22677b64cd"
+  }
+}

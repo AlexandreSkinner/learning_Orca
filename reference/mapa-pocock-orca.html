@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa Pocock ↔ Orca</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+<main>
+<p class="kicker">Referência · Orca 1.4.314 + skills Matt Pocock v1.3.2 (revisada em 2026-12-19)</p>
+<h1>Mapa Pocock ↔ Orca</h1>
+<p class="lede">Folha de consulta rápida. Fontes: <code>orca-ide skills get orchestration</code>, <a href="https://github.com/mattpocock/skills">mattpocock/skills</a> (v1.3.1) e o <a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md">changelog do v1.3</a>.</p>
+
+<h2>Fluxo v1.3</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Metade</th><th>Skills</th><th>Quem conduz</th><th>Regra</th></tr></thead>
+<tbody>
+<tr><td>Da frente</td><td><code>/grill-with-docs</code> → <code>/to-spec</code> → <code>/to-tickets</code></td><td>Você + um agente, em um contexto</td><td>Não use <code>/clear</code> antes do fim do <code>/to-tickets</code></td></tr>
+<tr><td>De trás</td><td><code>/implement-spec</code> → <code>/pr</code> → <code>/retro</code></td><td>Coordenador no Orca (<code>/retro</code>: você)</td><td>O objetivo é a branch de integração, não um PR</td></tr>
+</tbody></table></div>
+
+<h2>Tradução de conceitos</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Matt Pocock v1.3</th><th>Orca</th></tr></thead>
+<tbody>
+<tr><td>Spec</td><td>Run: <code>run-create --objective "…"</code></td></tr>
+<tr><td>Ticket (fatia vertical, cabe numa janela de contexto)</td><td>Task: <code>task-create --spec "…"</code></td></tr>
+<tr><td>Aresta de bloqueio</td><td><code>--deps &lt;json_array&gt;</code>. Desde o v1.3.2, no GitHub: dependência nativa + sub-issue da spec, sem “Blocked by” no corpo. Ler com <code>gh issue view &lt;n&gt; --json blockedBy</code> (abertos: <code>gh api repos/&lt;o&gt;/&lt;r&gt;/issues/&lt;n&gt; --jq .issue_dependencies_summary.blocked_by</code>).</td></tr>
+<tr><td>Frontier</td><td><code>task-list --ready --brief</code></td></tr>
+<tr><td>Tentativa de um implementer</td><td>Dispatch</td></tr>
+<tr><td>Worktree própria baseada na branch de integração</td><td><code>worker-start --worktree new-top-level --name &lt;n&gt; --base-branch &lt;integração&gt;</code></td></tr>
+<tr><td>Context pointers</td><td>O spec da Task aponta para spec, tickets, notas e commits, sem copiar</td></tr>
+<tr><td>Pergunta que o worker precisa fazer (seam, ambiguidade)</td><td>Worker: <code>orchestration ask</code> · coordenador: <code>orchestration reply</code></td></tr>
+</tbody></table></div>
+
+<h2>Papéis ↔ <code>/implement-spec</code></h2>
+<div class="roles">
+  <div class="role"><span class="tag">Coordenador = orquestrador</span><p>Cria a branch de integração, despacha a frontier, avança as ondas, faz o PR em rascunho e o <code>/pr</code>. Não edita código.</p></div>
+  <div class="role"><span class="tag">Desenvolvedor = implementer + fixer</span><p><code>/tdd</code> na própria worktree. Faz merge da ponta da integração antes do <code>worker_done</code>. Também aplica, numa única Dispatch, as correções do review.</p></div>
+  <div class="role"><span class="tag">Testador = merger</span><p>Faz o merge na integração e roda a suíte completa (e DDL em banco descartável). Conflito ou teste vermelho vira escalação.</p></div>
+  <div class="role"><span class="tag">Validador = code-review</span><p>Um <code>/code-review</code> (Standards + Spec) na branch de integração completa. Só lê o código.</p></div>
+</div>
+
+<h2>Loop do coordenador (local)</h2>
+<pre><code>orca-ide status --json
+orca-ide orchestration run-create --environment local --objective "&lt;spec #N&gt;" --json
+orca-ide orchestration task-create --environment local --spec-file &lt;ticket.md&gt; --deps '["&lt;task_id&gt;"]' --json
+orca-ide orchestration task-list --environment local --ready --brief --json
+orca-ide orchestration worker-start --environment local --task &lt;id&gt; --worktree new-top-level --repo id:&lt;repoId&gt; --name &lt;n&gt; --base-branch &lt;integração&gt; --agent claude --model &lt;opus|sonnet|haiku&gt; --json
+orca-ide orchestration check --wait --types "worker_done,escalation,question" --timeout-ms 900000 --json   # consome o lote; sem --ack
+orca-ide orchestration reply --id &lt;message_id&gt; --body '&lt;resposta&gt;' --json
+orca-ide orchestration send --to dispatch:&lt;id&gt; --subject '&lt;correção&gt;' --body-file &lt;achados.md&gt;   # reabre um worker terminado
+orca-ide orchestration worker-release --dispatch &lt;dispatch_id&gt; --json   # só se não houver autoReleaseAt
+orca-ide orchestration worker-list --environment local --run &lt;run_id&gt; --terminal-state reclaimable --json</code></pre>
+<p>Num terminal do Orca no WSL, <code>orca-ide</code> e <code>orca</code> são a CLI nativa (<code>$ORCA_CLI_COMMAND</code>). Fora do Orca, use <code>orca-ide</code>, nunca <code>orca</code> puro. Um agente coordenador não fica em <code>check --wait</code>: termina o turno e o Orca o acorda. O <code>--wait</code> é para você, à mão (lição 0002).</p>
+
+<h2>Regras de segurança</h2>
+<ul>
+<li>Espera vazia ou timeout é um <strong>checkpoint</strong>, não uma falha. Depois de 3 esperas vazias, rode <code>worker-list --run &lt;id&gt; --include-remote</code>.</li>
+<li>Só uma prova positiva de saída autoriza stop, abandon ou retry. <code>unverifiable</code> conta como ausência de prova.</li>
+<li>Se o <code>worker-start</code> falhar, não relance: leia <code>failedStage</code> e <code>residualResources</code>.</li>
+<li>O worker envia <code>worker_done</code> <strong>uma vez</strong>, com <code>--outcome</code> explícito. <code>succeeded</code> = terminou (os problemas vêm no corpo); valide o corpo contra o aceite.</li>
+<li>Para cada settlement: deixar a liberação automática agir (<code>autoReleaseAt</code>), manter aberto (<code>worker-keep-open</code>) ou liberar já (<code>worker-release</code>). Worktree nova com <code>keepOpenByDefault</code>: libere você.</li>
+<li><code>worker-release</code> → <code>retained / user_takeover</code> quer dizer que um humano mexeu na aba e que o Orca não a fecha. Observe workers pelo <code>worker-read</code>, não pela aba.</li>
+<li>Modelo: confirme comparando <code>launch.effective</code> com <code>launch.requested</code>. <code>--effort</code> exige <code>--model</code>.</li>
+<li>O preamble proíbe os workers de postar no GitHub ou no Slack e substitui o <code>AskUserQuestion</code> pelo <code>ask</code>.</li>
+</ul>
+
+<h2>Renomeações (instalado → v1.3)</h2>
+<p><code>/to-prd</code> → <code>/to-spec</code> · <code>/to-issues</code> → <code>/to-tickets</code> · <code>/review</code> → <code>/code-review</code> · <code>CONTEXT.md</code> → <code>GLOSSARY.md</code> (com <code>git mv</code>; o setup v1.3.2 oferece, recuse) · novos: <code>/implement-spec</code>, <code>/pr</code>, <code>/retro</code> · removido: <code>/resolving-merge-conflicts</code>.</p>
+
+<h2>Em aberto</h2>
+<ul>
+<li><strong>Decidido:</strong> o v1.3 é a referência conceitual e a instalação atual fica. Equivalências práticas: <code>/to-issues</code> ≈ <code>/to-tickets</code>, <code>/review</code> ≈ <code>/code-review</code>, <code>/tdd</code> instalado (com modo AFK). O coordenador segue a lógica do <code>/implement-spec</code> pelo próprio spec.</li>
+<li>Modelo por papel (proposta: Opus coordena e valida, Sonnet desenvolve, Haiku integra e testa).</li>
+<li><strong>Decidido:</strong> o laboratório mantém o <code>CONTEXT.md</code>, porque as skills instaladas leem esse nome.</li>
+</ul>
+
+<nav class="lesson-nav" data-course="ref:mapa-pocock-orca" data-root="../"></nav>
+</main>
+<script src="../assets/course.js"></script>
+</body>
+</html>

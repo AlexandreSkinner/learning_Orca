@@ -1,0 +1,173 @@
+/* Estilo compartilhado do curso Orca + fluxo Matt Pocock.
+   Toda lição e referência linka este arquivo. */
+
+:root {
+  --bg: #fbfaf7;
+  --fg: #1f1d1a;
+  --muted: #6b665e;
+  --rule: #e2ddd3;
+  --accent: #0f5c78;
+  --accent-soft: #e3f0f4;
+  --ok: #1d7a46;
+  --ok-soft: #e4f4ea;
+  --bad: #a3322a;
+  --bad-soft: #f8e6e4;
+  --code-bg: #f1eee8;
+  --card: #ffffff;
+  --measure: 40rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17181a;
+    --fg: #e8e5df;
+    --muted: #a19b91;
+    --rule: #34363a;
+    --accent: #6cc0dc;
+    --accent-soft: #1d3138;
+    --ok: #6fd39a;
+    --ok-soft: #183226;
+    --bad: #f08a80;
+    --bad-soft: #3a1f1d;
+    --code-bg: #24262a;
+    --card: #1e2023;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17181a;
+  --fg: #e8e5df;
+  --muted: #a19b91;
+  --rule: #34363a;
+  --accent: #6cc0dc;
+  --accent-soft: #1d3138;
+  --ok: #6fd39a;
+  --ok-soft: #183226;
+  --bad: #f08a80;
+  --bad-soft: #3a1f1d;
+  --code-bg: #24262a;
+  --card: #1e2023;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 18px; }
+
+body {
+  margin: 0;
+  padding: 3rem 16px 5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Iowan Old Style", "Charter", "Palatino Linotype", Georgia, serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+main { max-width: var(--measure); margin: 0 auto; }
+
+header.lesson { margin-bottom: 2.5rem; border-bottom: 1px solid var(--rule); padding-bottom: 1.5rem; }
+.kicker {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: .72rem; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent); margin: 0 0 .5rem;
+}
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .75rem; font-weight: 600; }
+h2 { font-size: 1.3rem; margin: 2.5rem 0 .75rem; font-weight: 600; }
+h3 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; font-weight: 600; }
+.lede { font-size: 1.1rem; color: var(--muted); margin: 0; }
+
+a { color: var(--accent); text-underline-offset: 2px; }
+p, li { hyphens: auto; }
+
+code, pre, kbd {
+  font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, monospace;
+  font-size: .82em;
+}
+code { background: var(--code-bg); padding: .08em .3em; border-radius: 3px; }
+pre {
+  background: var(--code-bg); padding: .9rem 1rem; border-radius: 6px;
+  overflow-x: auto; line-height: 1.45;
+}
+pre code { background: none; padding: 0; }
+
+/* Caixa com o "ganho" da lição */
+.win {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  padding: .8rem 1rem; margin: 1.5rem 0; border-radius: 0 6px 6px 0;
+}
+.win strong { color: var(--accent); }
+
+.note {
+  border-left: 3px solid var(--muted);
+  padding: .2rem 1rem; margin: 1.25rem 0; color: var(--muted);
+}
+
+/* Citações/fontes em linha */
+.cite { font-size: .75em; vertical-align: super; line-height: 0; }
+
+/* Tabelas */
+.table-wrap { overflow-x: auto; margin: 1.25rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th {
+  font-family: ui-sans-serif, system-ui, sans-serif; font-size: .72rem;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600;
+}
+
+/* Cartões de papel (coordenador, dev, testador, validador) */
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .9rem; margin: 1.25rem 0; }
+.role {
+  background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: .9rem 1rem;
+}
+.role h3 { margin: 0 0 .35rem; font-size: 1rem; }
+.role p { margin: .3rem 0; font-size: .92rem; }
+.role .tag {
+  font-family: ui-sans-serif, system-ui, sans-serif; font-size: .68rem;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--accent);
+}
+
+/* Diagramas SVG em linha usam currentColor + tokens */
+figure { margin: 1.75rem 0; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { font-size: .82rem; color: var(--muted); margin-top: .5rem; }
+.svg-box { fill: var(--card); stroke: var(--rule); }
+.svg-accent { fill: var(--accent-soft); stroke: var(--accent); }
+.svg-text { fill: var(--fg); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+.svg-small { fill: var(--muted); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; }
+.svg-line { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.svg-line-accent { stroke: var(--accent); stroke-width: 1.5; fill: none; stroke-dasharray: 4 3; }
+
+/* Rodapé da lição: fonte primária, perguntas, navegação */
+.source, .ask {
+  margin: 2rem 0 1rem; padding: 1rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--card);
+}
+.source h2, .ask h2 { margin-top: 0; font-size: 1rem; }
+nav.lesson-nav {
+  display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule);
+  font-family: ui-sans-serif, system-ui, sans-serif; font-size: .85rem;
+}
+
+/* Referências (cheat sheets): mais densas */
+body.reference { padding-top: 2rem; }
+body.reference main { max-width: 52rem; }
+body.reference h2 { margin-top: 1.75rem; border-bottom: 1px solid var(--rule); padding-bottom: .25rem; }
+
+@media print {
+  :root { --bg: #fff; --fg: #000; --card: #fff; }
+  body { padding: 0; font-size: 11pt; }
+  .quiz button { border: 1px solid #999 !important; }
+  nav.lesson-nav, .ask { display: none; }
+  a { color: inherit; }
+  pre, .role, table { break-inside: avoid; }
+}
+
+main.wide { max-width: 64rem; }
+main.wide > header.lesson, main.wide > p { max-width: var(--measure); }
+
+/* Marca de revisão em linha (ex.: o que mudou numa versão nova da fonte) */
+.tag-new {
+  font-family: ui-sans-serif, system-ui, sans-serif; font-size: .66rem; font-weight: 600;
+  letter-spacing: .06em; padding: .1rem .4rem; border-radius: 4px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}

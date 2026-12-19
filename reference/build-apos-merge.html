@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build depois do merge: consulta rápida</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+<main>
+
+<header class="lesson">
+  <p class="kicker">Referência · regra de bot pr_merged → build Windows (Orca 1.4.314, 2026-12-18)</p>
+  <h1>Build depois do merge: consulta rápida</h1>
+  <p class="lede">Fontes: guia embutido <code>--reference automations</code>, SKILL.md e <code>build.ps1</code> da skill <code>build-windows-indices-financeiros</code>. Lição: <a href="../lessons/0009-build-apos-merge.html">0009</a>.</p>
+</header>
+
+<h2>Regra</h2>
+<pre><code>orca automations create --bot build-indices --name "Build Windows após merge" \
+  --on "github.pr_merged in=AlexandreSkinner/Indices_Financeiros" \
+  --results-to chat --agent claude --model haiku --prompt '&lt;roteiro&gt;'
+orca automations show &lt;id&gt;            # results to:, evento, ref do repo
+orca automations edit &lt;id&gt; --disabled  # pausar · --enabled para voltar
+orca automations remove &lt;id&gt;</code></pre>
+
+<h2>Roteiro (pare no primeiro problema)</h2>
+<ol>
+  <li><code>gh pr view &lt;n&gt; --json baseRefName,mergeCommit</code>: base ≠ master → para.</li>
+  <li><code>git -C /home/skinner/projeto/Indices_Financeiros fetch origin master:master</code>; <code>rev-parse master</code> = mergeCommit, senão para.</li>
+  <li><code>powershell.exe -ExecutionPolicy Bypass -File "C:\Users\alexa\.claude\skills\build-windows-indices-financeiros\scripts\build.ps1"</code> (sem <code>-Force</code>).</li>
+  <li>Relata PR, commit, rebuild/pulado, publicado, última linha.</li>
+  <li>Sempre, inclusive ao parar: <code>/home/skinner/.local/bin/toast-windows "Build Indices: publicado|pulado|parou" "PR #n, commit: última linha ou motivo"</code> (sem aspas, crases nem $ nos textos).</li>
+</ol>
+<p>No primeiro problema: só os passos 4 e 5, com o motivo. Sem aspa simples no roteiro, ele cabe em <code>--prompt '…'</code>.</p>
+<p>Bot no Windows em vez do WSL: passos 1, 2 e 5 via <code>wsl.exe -e …</code>.</p>
+<p><code>toast-windows</code>: mesmo código do <code>notificar()</code> do <code>loop.sh</code>; sempre sai com 0; não aparece se as notificações do Windows estiverem desligadas ou em Não incomodar.</p>
+
+<h2>Caminho do código</h2>
+<p>GitHub master → <strong>(fetch: responsabilidade do roteiro)</strong> → master local WSL → <code>git pull</code> via UNC → <code>C:\dev\Indices_Financeiros</code> → PyInstaller → <code>C:\TM_EXECUTAVEL</code> (Task Scheduler).</p>
+
+<h2>Resultados</h2>
+<div class="table-wrap"><table>
+  <tr><th>Situação</th><th>Resultado</th></tr>
+  <tr><td>Merge com <code>.py</code>, <code>.spec</code> ou <code>requirements*.txt</code></td><td>Rebuild + publicação (anterior → <code>.bak.exe</code>)</td></tr>
+  <tr><td>Só documentação desde o carimbo</td><td>Build pulado; nada publicado muda</td></tr>
+  <tr><td>Sem fetch</td><td>Build pulado <strong>em silêncio</strong> (master local velho)</td></tr>
+  <tr><td>PR fechado sem merge</td><td>Nada dispara (<code>pr_closed</code>)</td></tr>
+  <tr><td>Base ≠ master · master aberto no checkout</td><td>Bot para e avisa</td></tr>
+  <tr><td>Exe rodando no agendador</td><td>Script aborta sem trocar nada</td></tr>
+  <tr><td>Exe novo idêntico (SHA-256)</td><td>Nada é trocado</td></tr>
+</table></div>
+
+<h2>Permissão</h2>
+<ul>
+  <li>Bot dedicado <code>build-indices</code>, Full access (padrão), Who can ask = só o dono. O controle humano é o <strong>merge</strong> depois do <code>/review</code>.</li>
+  <li>A lista do “Nunca” do roteiro é instrução, não trava do Orca.</li>
+  <li>Não verificado: o que Accept edits / Approve for me fazem com comandos de shell; se o bot carrega <code>~/.claude/skills</code>.</li>
+  <li>Falta na cadeia: testes antes de publicar (sem CI, e a skill não roda testes).</li>
+</ul>
+
+<nav class="lesson-nav" data-course="ref:build-apos-merge" data-root="../"></nav>
+</main>
+<script src="../assets/course.js"></script>
+</body>
+</html>

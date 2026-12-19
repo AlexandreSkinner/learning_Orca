@@ -1,0 +1,73 @@
+{
+  "id": "98c7cb9a-c00c-4545-a145-05188b722051",
+  "ok": true,
+  "result": {
+    "repos": [
+      {
+        "id": "e6475a24-36c8-4b44-82a9-199ad413b3f0",
+        "path": "/home/skinner/projeto/Indices_Financeiros",
+        "displayName": "Indices_Financeiros",
+        "badgeColor": "#ef4444",
+        "addedAt": 1796505323458,
+        "kind": "git",
+        "externalWorktreeVisibilityLegacy": false,
+        "gitUsername": "",
+        "hookSettings": {
+          "mode": "auto",
+          "setupRunPolicy": "run-by-default",
+          "setupAgentStartupPolicy": "start-immediately",
+          "scripts": {
+            "setup": "",
+            "archive": ""
+          }
+        },
+        "repoIcon": {
+          "type": "lucide",
+          "name": "Server"
+        },
+        "upstream": null,
+        "gitRemoteIdentity": {
+          "canonicalKey": "github.com/AlexandreSkinner/Indices_Financeiros",
+          "remoteName": "origin",
+          "remoteUrl": "git@github.com:AlexandreSkinner/Indices_Financeiros.git"
+        },
+        "projectHostSetupMethod": "imported-existing-folder"
+      },
+      {
+        "id": "37d69f51-0dd0-41bd-a4e9-74c8c9fad773",
+        "path": "/home/skinner/projeto/Nota_Fiscal",
+        "displayName": "Nota_Fiscal",
+        "badgeColor": "#eab308",
+        "addedAt": 1792621487000,
+        "kind": "git",
+        "externalWorktreeVisibilityLegacy": false,
+        "gitUsername": "",
+        "hookSettings": {
+          "mode": "auto",
+          "setupRunPolicy": "run-by-default",
+          "setupAgentStartupPolicy": "start-immediately",
+          "scripts": {
+            "setup": "",
+            "archive": ""
+          }
+        },
+        "repoIcon": {
+          "type": "lucide",
+          "name": "Folder"
+        },
+        "upstream": null,
+        "gitRemoteIdentity": {
+          "canonicalKey": "github.com/AlexandreSkinner/Nota_Fiscal",
+          "remoteName": "origin",
+          "remoteUrl": "git@github.com:AlexandreSkinner/Nota_Fiscal.git"
+        },
+        "projectHostSetupMethod": "imported-existing-folder",
+        "agentWorkspaceTrust": "pre-trust"
+      }
+    ],
+    "repoIconIds": {}
+  },
+  "_meta": {
+    "runtimeId": "472be375-ad68-4d68-9782-f33a4f380d43"
+  }
+}

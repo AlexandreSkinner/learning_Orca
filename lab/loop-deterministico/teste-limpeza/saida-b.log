@@ -1,0 +1,11 @@
+Run run_77f4bc798819
+  ticket 21 -> task_6acb594851db (deps [])
+Onda: task_6acb594851db
+  task_6acb594851db -> ctx_1ce33773bca3 (Orca wakes you when workers report; end your turn when you're done.)
+PARADA PARA O HUMANO: verificação vermelha em AlexandreSkinner/loop-t21 (log: /tmp/tmp.mliXiFEZMo/check-task_6acb594851db.log)
+Recibos em /tmp/tmp.mliXiFEZMo
+Limpando a Run run_77f4bc798819 (LIMPAR=0 desliga)...
+Ficou para você:
+  branch com commits fora de test/lab-loop-limpeza-b: AlexandreSkinner/loop-t21
+
+FIM exit=2

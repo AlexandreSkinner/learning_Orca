@@ -1,0 +1,221 @@
+{
+  "id": "13197f4d-df51-473c-8350-dc28c17f7827",
+  "ok": true,
+  "result": {
+    "dispatch": {
+      "id": "ctx_b2bb1d9ad721",
+      "runId": "run_e63a80dffc3d",
+      "taskId": "task_d220539733ac",
+      "task_id": "task_d220539733ac",
+      "contractVersion": 1,
+      "assigneeHandle": "term_51244cba-c3fe-4dd0-8178-083f848bf474",
+      "assigneePaneKey": "40de5849-4510-4c6e-b438-f62310960ff2:b11a5800-478d-4e16-9373-66bdf22c1ab0",
+      "processIncarnation": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros@@72823c8e:b8e6183c-9913-4288-bf4a-cbf690622fb8",
+      "capabilityRevokedAt": "2026-12-14T00:25:47.887Z",
+      "retryOfDispatchId": null,
+      "creatorDispatchId": null,
+      "followUpOf": null,
+      "hostScope": {
+        "kind": "local",
+        "hostId": "local"
+      },
+      "status": "completed",
+      "failureCount": 0,
+      "lastFailure": null,
+      "terminationReason": null,
+      "depth": 1,
+      "dispatchedAt": "2026-12-14 00:25:37",
+      "completedAt": "2026-12-14T00:25:47.887Z",
+      "createdAt": "2026-12-14 00:25:37",
+      "lastHeartbeatAt": null,
+      "progressNote": null,
+      "progressUpdatedAt": null
+    },
+    "worker": {
+      "dispatchId": "ctx_b2bb1d9ad721",
+      "runtimeEpoch": "472be375-ad68-4d68-9782-f33a4f380d43",
+      "state": "succeeded",
+      "stage": "settled",
+      "worktreeId": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros",
+      "agentTerminalHandle": "term_51244cba-c3fe-4dd0-8178-083f848bf474",
+      "setupState": "not_applicable",
+      "effects": [
+        {
+          "kind": "worktree",
+          "action": "reused",
+          "id": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros"
+        },
+        {
+          "kind": "setup",
+          "action": "not_applicable",
+          "state": "not_applicable"
+        },
+        {
+          "kind": "terminal",
+          "role": "agent",
+          "action": "created",
+          "id": "term_51244cba-c3fe-4dd0-8178-083f848bf474",
+          "surface": "background"
+        },
+        {
+          "kind": "dispatch_input",
+          "role": "agent",
+          "id": "term_51244cba-c3fe-4dd0-8178-083f848bf474",
+          "state": "accepted"
+        }
+      ],
+      "residualResources": [
+        {
+          "kind": "terminal",
+          "role": "agent",
+          "action": "created",
+          "id": "term_51244cba-c3fe-4dd0-8178-083f848bf474",
+          "surface": "background"
+        }
+      ],
+      "startOptions": {
+        "worktree": "current",
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "resolvedWorktreeId": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros",
+        "name": null,
+        "repo": null,
+        "baseBranch": null,
+        "terminal": null,
+        "agent": "claude",
+        "launch": {
+          "requested": {
+            "agent": "claude",
+            "model": "haiku",
+            "effort": null
+          },
+          "effective": {
+            "agent": "claude",
+            "model": "haiku",
+            "effort": null
+          }
+        },
+        "timeoutMs": 60000,
+        "setup": "not_applicable",
+        "setupSource": "existing_worktree"
+      },
+      "lastError": null,
+      "createdAt": "2026-12-14 00:25:37",
+      "updatedAt": "2026-12-14T00:25:47.888Z"
+    },
+    "projection": {
+      "id": "ctx_b2bb1d9ad721",
+      "dispatchId": "ctx_b2bb1d9ad721",
+      "taskId": "task_d220539733ac",
+      "runId": "run_e63a80dffc3d",
+      "role": "worker",
+      "parent": null,
+      "provider": {
+        "id": "claude",
+        "model": "claude-haiku-5-5"
+      },
+      "host": {
+        "kind": "local",
+        "id": "local"
+      },
+      "workspace": {
+        "id": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros",
+        "kind": "folder_or_worktree"
+      },
+      "stage": {
+        "worker": "succeeded",
+        "dispatch": "completed",
+        "detail": "settled",
+        "activity": "done"
+      },
+      "outcome": "succeeded",
+      "liveness": {
+        "verdict": "live",
+        "observedAt": 1797207950566,
+        "source": "agent_status"
+      },
+      "evidence": {
+        "durable": true,
+        "liveStatus": "fresh",
+        "lastObservedAt": 1797207950566
+      },
+      "resource": {
+        "state": "owned",
+        "id": "wtr_68ceb6624182",
+        "ownerDispatchId": "ctx_b2bb1d9ad721",
+        "releaseState": "not_requested",
+        "terminalState": "reclaimable"
+      },
+      "autoReleaseAt": "2026-12-14T00:27:47Z",
+      "nextAction": {
+        "kind": "none",
+        "argv": []
+      },
+      "attention": {
+        "categories": [
+          "root_completion"
+        ],
+        "requiresAction": false
+      }
+    },
+    "handedOnTo": null,
+    "terminalResource": {
+      "id": "wtr_68ceb6624182",
+      "ownershipState": "owned",
+      "releaseState": "not_requested",
+      "retainedReason": null,
+      "terminalHandle": "term_51244cba-c3fe-4dd0-8178-083f848bf474",
+      "worktreeId": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros",
+      "endpointId": "472be375-ad68-4d68-9782-f33a4f380d43",
+      "endpointIncarnation": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros@@72823c8e:b8e6183c-9913-4288-bf4a-cbf690622fb8",
+      "originDispatchId": "ctx_b2bb1d9ad721",
+      "ownerDispatchId": "ctx_b2bb1d9ad721",
+      "priorOwnerDispatchIds": [],
+      "releaseRequestedAt": null,
+      "releaseCompletedAt": null,
+      "releaseError": null,
+      "recoveryAttemptCount": 0,
+      "lastRecoveryAt": null,
+      "autoReleaseAt": "2026-12-14T00:27:47Z",
+      "archive": {
+        "source": null,
+        "status": null
+      }
+    },
+    "terminal": {
+      "handle": "term_51244cba-c3fe-4dd0-8178-083f848bf474",
+      "ptyId": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros@@72823c8e",
+      "incarnationId": "b8e6183c-9913-4288-bf4a-cbf690622fb8",
+      "orphaned": false,
+      "worktreeId": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros",
+      "worktreePath": "/home/skinner/projeto/Indices_Financeiros",
+      "branch": "refs/heads/master",
+      "tabId": "40de5849-4510-4c6e-b438-f62310960ff2",
+      "leafId": "b11a5800-478d-4e16-9373-66bdf22c1ab0",
+      "title": "worker-task_d220539733ac",
+      "connected": true,
+      "writable": true,
+      "lastOutputAt": 1797207949509,
+      "preview": "─────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\nmaster · Haiku 5.5\n⏵⏵ auto mode on (shift+tab to cycle) · ← 1 agent",
+      "executionHostId": "local",
+      "agentIdentity": "claude",
+      "paneRuntimeId": -1,
+      "rendererGraphEpoch": 0,
+      "agentWait": null
+    },
+    "observation": {
+      "status": "live",
+      "exactWorker": true,
+      "agentWait": null
+    },
+    "autoReleaseAt": "2026-12-14T00:27:47Z",
+    "coordinatedFrom": null
+  },
+  "_meta": {
+    "runtimeId": "472be375-ad68-4d68-9782-f33a4f380d43"
+  }
+}

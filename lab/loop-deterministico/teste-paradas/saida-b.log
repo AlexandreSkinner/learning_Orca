@@ -1,0 +1,7 @@
+Run run_ea69d2616f2f
+  ticket 21 -> task_8d6ce9f22403 (deps [])
+Onda: task_8d6ce9f22403
+  task_8d6ce9f22403 -> ctx_b837e44c38c6 (Orca wakes you when workers report; end your turn when you're done.)
+PARADA PARA O HUMANO: verificação vermelha em AlexandreSkinner/loop-t21 (log: /tmp/tmp.L4wQuYaVJU/check-task_8d6ce9f22403.log)
+Recibos em /tmp/tmp.L4wQuYaVJU
+FIM exit=2

@@ -1,0 +1,70 @@
+{
+  "id": "29ef597c-08d1-47a1-97b3-1039199b826f",
+  "ok": true,
+  "result": {
+    "worktree": {
+      "id": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros",
+      "identity": {
+        "key": "wt2:local:0c11fa30-d63f-45ae-80cd-08aee0c2f400",
+        "executionHostId": "local",
+        "instanceId": "0c11fa30-d63f-45ae-80cd-08aee0c2f400"
+      },
+      "instanceId": "0c11fa30-d63f-45ae-80cd-08aee0c2f400",
+      "repoId": "e6475a24-36c8-4b44-82a9-199ad413b3f0",
+      "projectId": "github:alexandreskinner/indices_financeiros",
+      "hostId": "local",
+      "projectHostSetupId": "e6475a24-36c8-4b44-82a9-199ad413b3f0",
+      "path": "/home/skinner/projeto/Indices_Financeiros",
+      "head": "916e91b28d312dd4e0d7aff62d8eadc799ced321",
+      "branch": "refs/heads/master",
+      "isBare": false,
+      "isMainWorktree": true,
+      "displayName": "master",
+      "displayNameMode": "automatic",
+      "comment": "",
+      "linkedIssue": null,
+      "linkedPR": null,
+      "linkedLinearIssue": null,
+      "linkedLinearIssueWorkspaceId": null,
+      "linkedLinearIssueOrganizationUrlKey": null,
+      "linkedGitLabMR": null,
+      "linkedGitLabIssue": null,
+      "linkedBitbucketPR": null,
+      "linkedAzureDevOpsPR": null,
+      "linkedGiteaPR": null,
+      "linkedWorkItem": null,
+      "linkedTaskSourceContext": null,
+      "isArchived": false,
+      "isUnread": false,
+      "isPinned": false,
+      "sortOrder": 1796505324777,
+      "lastActivityAt": 1797201906761,
+      "workspaceStatus": "in-progress",
+      "parentWorktreeId": null,
+      "childWorktreeIds": [],
+      "lineage": null,
+      "git": {
+        "path": "/home/skinner/projeto/Indices_Financeiros",
+        "head": "916e91b28d312dd4e0d7aff62d8eadc799ced321",
+        "branch": "refs/heads/master",
+        "isBare": false,
+        "isMainWorktree": true
+      },
+      "linkedItems": [],
+      "workspaceLineage": null,
+      "environment": {
+        "id": "wsl:ubuntu-24.04",
+        "name": "Ubuntu-24.04 (WSL)"
+      },
+      "parent": null,
+      "address": {
+        "environment": "wsl:ubuntu-24.04",
+        "worktree": "identity:wt2:local:0c11fa30-d63f-45ae-80cd-08aee0c2f400",
+        "line": "--environment wsl:ubuntu-24.04 --worktree identity:wt2:local:0c11fa30-d63f-45ae-80cd-08aee0c2f400"
+      }
+    }
+  },
+  "_meta": {
+    "runtimeId": "472be375-ad68-4d68-9782-f33a4f380d43"
+  }
+}

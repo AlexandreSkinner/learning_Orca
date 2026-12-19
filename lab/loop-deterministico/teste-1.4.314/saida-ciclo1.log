@@ -1,0 +1,15 @@
+Run run_c72b1514e117
+  ticket 01 -> task_bf85071bc3dc (deps [])
+  ticket 02 -> task_44a286966413 (deps ["task_bf85071bc3dc"])
+Onda: task_bf85071bc3dc
+  task_bf85071bc3dc -> ctx_11a2114264bd (Orca wakes you when workers report; end your turn when you're done.)
+To .
+   9ed9a24..e9c0e92  HEAD -> test/lab-loop-integracao
+  integrado: AlexandreSkinner/loop-t01 -> test/lab-loop-integracao e9c0e92
+Onda: task_44a286966413
+  task_44a286966413 -> ctx_ba0e668a470d (Orca wakes you when workers report; end your turn when you're done.)
+To .
+   e9c0e92..2116aeb  HEAD -> test/lab-loop-integracao
+  integrado: AlexandreSkinner/loop-t02 -> test/lab-loop-integracao 2116aeb
+Frontier vazia. test/lab-loop-integracao pronta para /review e /pr.
+FIM exit=0

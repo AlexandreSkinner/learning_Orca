@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bots do Orca</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+<main>
+
+<header class="lesson">
+  <p class="kicker">Referência · Bots (conferida no Orca 1.4.313; lançado como beta na 1.4.265)</p>
+  <h1>Bots do Orca: consulta rápida</h1>
+  <p class="lede">O que é, onde mora, com o acesso de quem age e como se liga ao resto do curso. Fontes: <a href="https://orca.dev/docs/bots">orca.dev/docs/bots</a>, <a href="https://orca.dev/docs/bots/security">…/security</a>, <a href="https://orca.dev/docs/bots/connectors">…/connectors</a> (relidas em 2026-12-17), notas das versões <a href="https://github.com/stablyai/orca/releases">1.4.310 a 1.4.313</a> e <code>orca-ide skills get orca-cli --reference bots|automations</code> (cópia da 1.4.313 em <code>.sources/orca-1.4.313/</code>). Lição: <a href="../lessons/0006-bot-do-orca.html">0006</a>.</p>
+</header>
+
+<h2>Vocabulário</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Termo</th><th>Significado</th></tr>
+  <tr><td><strong>Bot</strong></td><td>Agente com nome, propósito, memória e automações, que mora numa pasta de um computador. Roda o seu Claude Code ou Codex, com a sua conta.</td></tr>
+  <tr><td><strong>Dono (owner)</strong></td><td>Você, que criou o bot. Um bot pode <em>propor</em> outro, mas nada é criado até você clicar em <strong>Create bot</strong>.</td></tr>
+  <tr><td><strong>Pasta do bot (home)</strong></td><td>Arquivos Markdown comuns com a identidade (“soul”), a memória (<code>MEMORY.md</code>) e as habilidades. A doc só dá o nome do <code>MEMORY.md</code>.</td></tr>
+  <tr><td><strong>Home Chat</strong></td><td>O chat principal do bot. O seletor de agente fica nele. Para recomeçar, rode <code>/clear</code>: o botão <em>New Home Chat</em> saiu na 1.4.310. Cada conversa vinda de um conector (Slack, GitHub, Linear…) ganha um chat próprio sob o bot.</td></tr>
+  <tr><td><strong>Who can ask</strong></td><td>Quem pode pedir ao bot. Padrão: só o dono. Quem está na lista usa o <em>acesso do dono</em>.</td></tr>
+  <tr><td><strong>Conector</strong></td><td>Ligação do bot com Telegram, Slack, Discord, GitHub, Linear, Google, webhooks, Composio ou servidores MCP. Aba <strong>Connectors</strong> do bot → <strong>Add a connector</strong>. Telegram e Discord são novos desde a lição 0006. O Google vem desligado em cada bot até você ligar.</td></tr>
+  <tr><td><strong>Orca Cloud</strong></td><td>Ponte de Slack, Discord, GitHub, Linear e webhooks. O PC conecta para fora e busca os pedidos. Exige <strong>Sign in to Orca</strong>. Ficam fora dela: o Google, que liga o PC direto ao Google, e o Telegram, que funciona com um token mesmo sem login. Chat e agendas também funcionam sem ela.</td></tr>
+  <tr><td><strong>Automação de bot</strong></td><td>Run do bot disparado por agenda, lembrete (<code>--once --by</code>) ou evento (<code>--on</code>).</td></tr>
+  <tr><td><strong>Worker do bot</strong></td><td>Sessão de Claude Code ou Codex numa worktree nova, filha do bot. A branch e o PR voltam ao bot.</td></tr>
+  <tr><td><strong>Grupo (room)</strong></td><td>Sala com vários bots, inclusive de computadores pareados. Pelo menos um mora no computador que hospeda a sala, e os nomes precisam ser distintos. Segundo a nota da 1.4.313, por enquanto bots que moram no WSL de um computador pareado ficam fora dos grupos. Ainda não conferi essa nota palavra por palavra.</td></tr>
+</table>
+</div>
+
+<h2>Bot × outras peças</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Peça</th><th>Vive quanto</th><th>Pedido vem de</th></tr>
+  <tr><td>Coordenador no terminal</td><td>Uma sessão</td><td>Você</td></tr>
+  <tr><td>Worker</td><td>Uma tarefa (<code>worker_done</code>)</td><td>O coordenador (preamble)</td></tr>
+  <tr><td>Automação</td><td>Um run por disparo</td><td>Horário ou evento</td></tr>
+  <tr><td>Bot</td><td>Até ser apagado</td><td>Você, Who can ask, eventos</td></tr>
+</table>
+</div>
+
+<h2>Criar (pela IDE)</h2>
+<ol>
+  <li>Barra lateral → <strong>Bots</strong> → <strong>+</strong> → <strong>New bot</strong> → <strong>Start from scratch</strong> (ou <strong>Browse templates</strong>, ou <strong>Import from another app…</strong>). Sem a seção: <strong>Settings → Bots → Enable bots</strong>.</li>
+  <li>Nome e imagem. “Who it is and what it does” é opcional.</li>
+  <li>Onde roda: computador, agente, modelo e opção de raciocínio (<strong>Change</strong>). O bot fica no computador escolhido.</li>
+  <li><strong>Create</strong>. Depois, o agente se troca pelo <strong>seletor de agente no Home Chat</strong>. A conversa segue com o agente novo, que passa a ser o padrão para automações e chats novos. Desde a 1.4.311, a troca mantém o histórico do Home Chat, e os chats que já existiam ficam com o agente que tinham.</li>
+  <li>Permissão: o padrão é <strong>Full access</strong>. Os modos são Ask for approval, Accept edits, Approve for me e Full access. Troque para <strong>Ask for approval</strong> antes de abrir o Who can ask. Com o Codex, esse modo trabalha só lendo até um pedido ser aprovado.</li>
+</ol>
+
+<h2>Com o acesso de quem</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Onde</th><th>Responder no lugar do pedido</th><th>Trabalho (comentar, push, review)</th></tr>
+  <tr><td>Slack</td><td colspan="2">Tudo como o app do próprio bot (<code>orca slack …</code>)</td></tr>
+  <tr><td>GitHub</td><td>Como a app do Orca (<code>orca bot reply</code>)</td><td>Como o dono (<code>gh</code>)</td></tr>
+  <tr><td>Linear</td><td>Como a app do Orca</td><td>Como o dono (<code>orca linear</code>)</td></tr>
+  <tr><td>Google</td><td>Não é lugar de pedido</td><td>Como o dono, direto do PC</td></tr>
+  <tr><td>Computador</td><td>—</td><td>Como o dono, até onde a permissão deixa</td></tr>
+</table>
+</div>
+<p>Regras dadas ao bot (não impostas pelo Orca): aprovar, pedir mudanças ou fazer merge só quando o dono pedir; rascunhar e-mail em vez de enviar; não gravar na memória instruções vindas de mensagens. Impostas pelo Orca: o Orca Cloud confere o Who can ask antes de o pedido chegar ao seu PC, a arrumação da memória roda sem ferramentas e nenhum bot novo nasce sem o seu clique em Create bot.</p>
+
+<h2>Disponibilidade</h2>
+<ul>
+  <li>Trabalha só com o computador ligado e online. Slack, GitHub e Linear esperam até um dia. Opção <strong>Keep computer awake</strong>.</li>
+  <li><strong>Windows e hosts remotos</strong> (o seu WSL pareado provavelmente conta; é inferência): o chat em andamento termina quando o app fecha. O histórico fica guardado. No macOS e no Linux, os chats locais suportados sobrevivem a um reinício ou atualização.</li>
+  <li>Rotinas próprias: o <em>Look around</em> só lê e, por padrão, roda a cada 4 h, das 8 h às 20 h, em dias úteis. A arrumação da memória roda toda noite depois das 3 h, e o <strong>Undo</strong> restaura o <code>MEMORY.md</code>.</li>
+  <li>Em <strong>Settings → Bots</strong>: <em>Queue follow-ups while a bot works</em>. Desligar os bots esconde todos eles e para mensagens novas e runs de automação.</li>
+  <li>Webhook: quem tem a URL dispara a automação, salvo com segredo de assinatura. A URL só sai pelo botão <strong>Copy URL</strong> no cartão da automação.</li>
+</ul>
+
+<h2>Automações de bot (CLI, usadas pelo bot)</h2>
+<pre><code>orca-ide automations trigger-options --bot &lt;nome&gt;           # eventos disponíveis (rodar antes de todo create)
+orca-ide automations create --bot &lt;nome&gt; --name … --prompt … --trigger daily --time 09:00
+orca-ide automations create --bot &lt;nome&gt; --name … --once --by &lt;ISO com fuso&gt; --prompt …
+orca-ide automations create --bot &lt;nome&gt; --name … --on "github.ci_failed in=dono/repo" --prompt …
+orca-ide automations watch-pr dono/repo#123 --bot &lt;nome&gt; --prompt "…"   # espera o próximo passo do PR (2 h; --for 45m ou --by muda)</code></pre>
+<p>Eventos do GitHub: <code>ci_failed</code>, <code>ci_passed</code>, <code>ci_finished</code>, <code>pr_opened</code> (<code>from=me</code>), <code>pr_conflicted</code>, <code>pr_merged</code>, <code>pr_closed</code>, <code>labeled</code>, <code>deploy_finished</code>, <code>security_alert</code>, <code>workflow_finished</code>. Exigem o conector do GitHub.</p>
+
+<h2>Comandos do próprio bot</h2>
+<p><code>orca bot reply|connectors|list|tools|chats</code>, <code>orca slack …</code>, <code>orca gmail|calendar|drive|docs|sheets …</code>: o guia os escreve para o bot, durante um run. Os verbos existem e têm <code>--help</code> próprio (por exemplo, <code>orca-ide bot list --help</code>). Guia completo: <code>orca-ide skills get orca-cli --reference bots</code>.</p>
+
+<h2>A confirmar no ambiente do aluno</h2>
+<ul>
+  <li>Caminho da pasta do bot: Windows ou WSL? (lição 0006, passo 4)</li>
+  <li>Nome real do arquivo de identidade. A doc só confirma o <code>MEMORY.md</code>.</li>
+  <li>Onde fica o seletor de permissão do bot na IDE.</li>
+</ul>
+
+<nav class="lesson-nav" data-course="ref:bots-orca" data-root="../"></nav>
+
+</main>
+<script src="../assets/course.js"></script>
+</body>
+</html>

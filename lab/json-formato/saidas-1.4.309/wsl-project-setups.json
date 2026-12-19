@@ -1,0 +1,55 @@
+{
+  "id": "edbb6583-13ee-48ff-96e9-535bcb679092",
+  "ok": true,
+  "result": {
+    "setups": [
+      {
+        "id": "e6475a24-36c8-4b44-82a9-199ad413b3f0",
+        "projectId": "github:alexandreskinner/indices_financeiros",
+        "hostId": "local",
+        "repoId": "e6475a24-36c8-4b44-82a9-199ad413b3f0",
+        "path": "/home/skinner/projeto/Indices_Financeiros",
+        "displayName": "Indices_Financeiros",
+        "kind": "git",
+        "hookSettings": {
+          "mode": "auto",
+          "setupRunPolicy": "run-by-default",
+          "setupAgentStartupPolicy": "start-immediately",
+          "scripts": {
+            "setup": "",
+            "archive": ""
+          }
+        },
+        "setupState": "ready",
+        "setupMethod": "imported-existing-folder",
+        "createdAt": 1796505323458,
+        "updatedAt": 1796505323458
+      },
+      {
+        "id": "37d69f51-0dd0-41bd-a4e9-74c8c9fad773",
+        "projectId": "github:alexandreskinner/nota_fiscal",
+        "hostId": "local",
+        "repoId": "37d69f51-0dd0-41bd-a4e9-74c8c9fad773",
+        "path": "/home/skinner/projeto/Nota_Fiscal",
+        "displayName": "Nota_Fiscal",
+        "kind": "git",
+        "hookSettings": {
+          "mode": "auto",
+          "setupRunPolicy": "run-by-default",
+          "setupAgentStartupPolicy": "start-immediately",
+          "scripts": {
+            "setup": "",
+            "archive": ""
+          }
+        },
+        "setupState": "ready",
+        "setupMethod": "imported-existing-folder",
+        "createdAt": 1792621487000,
+        "updatedAt": 1792621487000
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "472be375-ad68-4d68-9782-f33a4f380d43"
+  }
+}

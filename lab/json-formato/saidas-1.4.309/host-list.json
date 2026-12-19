@@ -1,0 +1,25 @@
+{
+  "id": "local",
+  "ok": true,
+  "result": {
+    "hosts": [
+      {
+        "kind": "local",
+        "name": "this machine",
+        "id": "local",
+        "selector": "--host local",
+        "machineName": "Merlin_Alien25",
+        "platform": "win32"
+      },
+      {
+        "kind": "environment",
+        "name": "Ubuntu-24.04 (WSL)",
+        "id": "wsl:ubuntu-24.04",
+        "selector": "--environment 'Ubuntu-24.04 (WSL)'"
+      }
+    ]
+  },
+  "_meta": {
+    "runtimeId": "local"
+  }
+}

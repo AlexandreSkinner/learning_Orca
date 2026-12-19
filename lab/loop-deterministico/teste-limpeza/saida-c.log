@@ -1,0 +1,19 @@
+Run run_2130b24ef5fa
+  ticket 31 -> task_2463c4254aa5 (deps [])
+  ticket 32 -> task_17b81c8eba68 (deps [])
+Onda: task_2463c4254aa5 task_17b81c8eba68
+  task_2463c4254aa5 -> ctx_43ff0c11bbd0 (Orca wakes you when workers report; end your turn when you're done.)
+  task_17b81c8eba68 -> ctx_9c9c6b0d84c5 (Orca wakes you when workers report; end your turn when you're done.)
+To .
+   9ed9a24..c7c7358  HEAD -> test/lab-loop-limpeza-c
+  integrado: AlexandreSkinner/loop-t32 -> test/lab-loop-limpeza-c c7c7358
+Auto-merging docs/lab-loop/conflito.md
+CONFLICT (add/add): Merge conflict in docs/lab-loop/conflito.md
+Automatic merge failed; fix conflicts and then commit the result.
+PARADA PARA O HUMANO: conflito entre AlexandreSkinner/loop-t31 e test/lab-loop-limpeza-c
+Recibos em /tmp/tmp.R5GdnMMe2t
+Limpando a Run run_2130b24ef5fa (LIMPAR=0 desliga)...
+Ficou para você:
+  branch com commits fora de test/lab-loop-limpeza-c: AlexandreSkinner/loop-t31
+
+FIM exit=2

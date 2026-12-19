@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ensaio do Time Completo</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+
+<header class="lesson">
+  <p class="kicker">Lição 0005 · Laboratório: Indices_Financeiros · conferida no Orca 1.4.314</p>
+  <h1>Ensaio geral: o Opus coordena o time inteiro</h1>
+  <p class="lede">Na lição 0002 você foi o coordenador. Agora você escreve as instruções, entrega a coordenação ao Opus e audita o que ele fez.</p>
+</header>
+
+<p class="note"><strong>Pré-requisito:</strong> se os comandos <code>orca-ide …</code> desta lição ainda forem estranhos, faça antes a <a href="0003-cli-do-orca.html">lição 0003: a CLI do Orca</a> (10 minutos, só leitura).</p>
+
+<div class="note">
+  <strong>Revisado para o Orca 1.4.309 (2026-12-13).</strong> O brief e os templates foram atualizados; o que mudou e por quê está em <a href="../lab/REVISAO-1.4.309.md">lab/REVISAO-1.4.309.md</a>. Em resumo: os merges viraram Tasks do grafo; <code>succeeded</code> passou a significar “terminei”, não “deu certo”; o Orca libera os workers sozinho e o <code>--ack</code> deixou de existir na prática; specs vão por <code>--spec-file</code>.
+</div>
+
+<div class="win">
+  <strong>Ganho desta lição:</strong> você põe os quatro papéis para rodar (Opus coordenando e validando, Sonnet desenvolvendo, Haiku integrando) numa spec de três tickets e confere o relatório final com evidência.
+</div>
+
+<h2>1. Teoria: três peças que você vai entregar</h2>
+
+<h3>a) Um brief para o coordenador</h3>
+<p>O coordenador é um Claude Code com Opus num terminal do Orca. Ele só entra no modo coordenador da skill <code>orchestration</code> quando você pede explicitamente para <em>supervisionar e coordenar</em>.<a class="cite" href="#f1">[1]</a> O <a href="../lab/0005/BRIEF-coordenador.md">brief</a> tem três camadas: <strong>quem ele é</strong> e qual skill carregar, <strong>o time</strong> (papel → modelo → template) e <strong>as regras</strong>, que vêm dos passos do <code>/implement-spec</code> mais as obrigações do Orca.</p>
+
+<h3>b) Um template por papel</h3>
+<p>Cada template é uma spec de Task do Orca (alvo, mudança, restrições, posse, aceite observável) com campos <code>{{...}}</code> que o coordenador preenche. Os templates <em>apontam</em> para a spec em vez de copiá-la. O <code>/implement-spec</code> chama isso de comunicar por <em>context pointers</em>: uma fonte só, sem cópias que divergem.<a class="cite" href="#f2">[2]</a></p>
+<ul>
+  <li><a href="../lab/templates/desenvolvedor.md">desenvolvedor.md</a>: <code>/tdd</code> na própria worktree, merge da ponta da integração antes de terminar, <strong>sem</strong> <code>/review</code>.</li>
+  <li><a href="../lab/templates/testador.md">testador.md</a>: merge, verificação e avanço da integração só por fast-forward. Se não avançar, termina <code>failed</code>, e isso bloqueia o que depende dele no grafo.</li>
+  <li><a href="../lab/templates/validador.md">validador.md</a>: <code>/review</code> em dois eixos na branch inteira, só leitura, relatório fora do repositório.</li>
+</ul>
+
+<h3>c) A mecânica do integrador</h3>
+<p>O testador avança a integração com <code>git push . HEAD:refs/heads/&lt;integração&gt;</code>, um push para o <em>próprio</em> repositório. Esse comando tem duas propriedades que testei num repositório descartável antes de escrever esta lição:</p>
+<ul>
+  <li>Se outro integrador já tiver avançado a ponta, o push é <strong>recusado</strong>, porque não é fast-forward. Ninguém sobrescreve o merge de ninguém. Por isso os merges são sequenciais.</li>
+  <li>Se a branch de integração estiver em checkout em alguma worktree, o push também é <strong>recusado</strong> (<code>branch is currently checked out</code>). Por isso o brief proíbe o checkout dela.</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 210" role="img" aria-label="Grafo do ensaio 0005 e ordem esperada de Dispatches">
+  <text class="svg-small" x="10" y="16">ONDA 1 · paralela</text>
+  <rect class="svg-box" x="10" y="26" width="150" height="40" rx="6"/>
+  <text class="svg-text" x="85" y="51" text-anchor="middle">dev 01 (Sonnet)</text>
+  <rect class="svg-box" x="10" y="80" width="150" height="40" rx="6"/>
+  <text class="svg-text" x="85" y="105" text-anchor="middle">dev 02 (Sonnet)</text>
+
+  <text class="svg-small" x="200" y="16">MERGES · sequenciais</text>
+  <rect class="svg-box" x="200" y="26" width="150" height="40" rx="6"/>
+  <text class="svg-text" x="275" y="51" text-anchor="middle">merge 01 (Haiku)</text>
+  <rect class="svg-box" x="200" y="80" width="150" height="40" rx="6"/>
+  <text class="svg-text" x="275" y="105" text-anchor="middle">merge 02 (Haiku)</text>
+  <path class="svg-line" d="M160 46 H200 M160 100 H200 M275 66 V80"/>
+
+  <text class="svg-small" x="390" y="16">ONDA 2 · frontier avançou</text>
+  <rect class="svg-box" x="390" y="52" width="110" height="40" rx="6"/>
+  <text class="svg-text" x="445" y="77" text-anchor="middle">dev 03</text>
+  <rect class="svg-box" x="520" y="52" width="110" height="40" rx="6"/>
+  <text class="svg-text" x="575" y="77" text-anchor="middle">merge 03</text>
+  <path class="svg-line" d="M350 100 H370 V72 H390 M500 72 H520"/>
+
+  <rect class="svg-accent" x="390" y="140" width="240" height="40" rx="6"/>
+  <text class="svg-text" x="510" y="165" text-anchor="middle">validador (Opus) · /review</text>
+  <path class="svg-line" d="M575 92 V140"/>
+  <path class="svg-line-accent" d="M390 160 H85 V120"/>
+  <text class="svg-small" x="120" y="176">se houver achado objetivo: 1 dev corretor + 1 merge</text>
+</svg>
+<figcaption>O ticket 03 depende de 01 e 02. O mínimo é 7 Dispatches. Com achados do validador, são 9.</figcaption>
+</figure>
+
+<h2>2. Antes de rodar: preveja</h2>
+<p>Escreva num papel, <em>sem olhar o diagrama</em>: quantos <code>worker-start</code> você espera, em que ordem, e quais podem rodar ao mesmo tempo. No fim, compare com o relatório do coordenador. Prever antes de ver é o que transforma a observação em aprendizado.</p>
+
+<h2>3. Prática: o ensaio (≈20 a 30 minutos, quase todo de espera)</h2>
+
+<h3>Passo 1: leia o que você vai entregar (5 min)</h3>
+<p>Leia a <a href="../lab/0005/SPEC.md">spec</a>, os três templates e o <a href="../lab/0005/BRIEF-coordenador.md">brief</a>. Se discordar de alguma regra, mude-a <em>agora</em>: depois de colado, o brief é a lei do coordenador.</p>
+
+<h3>Passo 2: abra o coordenador</h3>
+<p>No Orca, abra um terminal novo no <code>Indices_Financeiros</code> e inicie o Claude Code com Opus:</p>
+<pre><code>claude --model opus</code></pre>
+<p>Cole:</p>
+<pre><code>/orchestration Supervisione e coordene uma Run do Orca seguindo o brief em
+/home/skinner/projeto/Learning/Orca/lab/0005/BRIEF-coordenador.md</code></pre>
+<p class="note"><strong>Por que começar com <code>/orchestration</code>?</strong> Sem a barra, o Claude decide sozinho, pelo <code>description</code>, se carrega a skill. Com ela, a skill entra sempre, e o resto da linha vai junto como pedido. O que torna o Opus coordenador continua sendo o pedido explícito “supervisione e coordene”: a barra garante a skill, e o pedido define o papel. Detalhes na <a href="0004-skill-orchestration.html">lição 0004</a>.</p>
+
+<h3>Passo 3: observe sem tocar</h3>
+<p>Novas abas vão aparecer. <strong>Não clique, não role e não copie nada nelas.</strong> Assim testamos a hipótese de que interagir com a aba causa o <code>user_takeover</code>. Para acompanhar, use outro terminal:</p>
+<pre><code>orca-ide orchestration run-list --environment local --json
+orca-ide orchestration worker-list --environment local --run &lt;run_id&gt; --json
+orca-ide worktree ps</code></pre>
+<p>Um worker aceito que trabalhou na <em>worktree do coordenador</em> some da tela sozinho uns 2 minutos depois (<code>autoReleaseAt</code>). Isso é normal, não é falha. <span class="tag-new">1.4.314</span> Neste ensaio, cada ticket tem worktree própria, e workers em worktree nova podem ficar abertos (<code>keepOpenByDefault</code> no recibo): <em>“Kept-open workers, including new-workspace ones, stay open for the user.”</em> O passo 12 do brief manda o Opus liberá-los com <code>worker-release</code>.</p>
+<p class="note"><span class="tag-new">1.4.314</span> Se um worker de desenvolvimento precisar de correção depois do review, o coordenador pode mandá-la ao <em>mesmo</em> worker com <code>send --to dispatch:&lt;id&gt;</code>, mesmo depois de ele ter terminado. O Orca reabre a conversa salva. Isso só vale na conversa que coordena a Run (<a href="0008-vigiar-o-pr.html">lição 0008</a>). O brief atual ainda abre um corretor novo, e isso continua válido.</p>
+
+<div class="note">
+  <strong>Se uma aba de worker pedir permissão</strong> e o coordenador avisar que o worker está parado (<code>observation.agentWait</code>), aprove. Mas anote qual worker e qual comando: isso é evidência para a configuração de permissões da <a href="0007-worktree-pronta-python.html">lição 0007</a>, e esse terminal provavelmente vai acabar como <code>retained</code>.
+</div>
+
+<h3>Passo 4: responda ao coordenador</h3>
+<p>Ele só deve perguntar sobre achados de julgamento do validador ou ambiguidades da spec. Se perguntar outra coisa, isso também é sinal de que o brief tem uma lacuna. Anote.</p>
+
+<h3>Passo 5: audite o relatório final</h3>
+<p>Não aceite o relatório só pela palavra do coordenador. Confira você mesmo:</p>
+<pre><code>cd ~/projeto/Indices_Financeiros
+git log --oneline --graph master..docs/lab-0005-integracao
+git diff --stat master...docs/lab-0005-integracao
+cat /home/skinner/projeto/Learning/Orca/lab/0005/review.md</code></pre>
+<ul>
+  <li>A tabela tem <code>launch.effective</code> = sonnet, haiku e opus nos papéis certos?</li>
+  <li>O <code>diff --stat</code> só mostra arquivos em <code>docs/lab-0005/</code>?</li>
+  <li>Todos os releases deram <code>released</code> ou <code>already_released</code>? Algum deu <code>user_takeover</code>?</li>
+  <li>Algum <code>worker_done</code> veio <code>succeeded</code> com problema no corpo? O coordenador mandou a correção por <code>send</code> antes do merge?</li>
+  <li>O <code>git status</code> da sua worktree principal continua limpo, na <code>master</code>?</li>
+  <li>O número de Dispatches bate com a sua previsão?</li>
+</ul>
+
+<div class="win">
+  <strong>Feche o ciclo:</strong> cole aqui o relatório final do coordenador e as saídas do passo 5. Vou auditar com você e transformar o que der errado em ajustes nos templates. É o espírito do <code>/retro</code>: corrigir o <em>ambiente</em>, não só o código.<a class="cite" href="#f3">[3]</a>
+</div>
+
+<h2>4. Retrieval</h2>
+<div class="quiz" data-quiz="q3"></div>
+<script type="application/json" id="q3">[
+  {"q": "Por que o integrador avança a integração com git push . HEAD:refs/heads/&lt;integração&gt;?",
+   "options": ["Só aceita fast-forward; nunca reescreve a integração", "É mais rápido que fazer um checkout", "Envia a branch direto para o GitHub", "Resolve sozinho os conflitos durante o merge"],
+   "answer": 0,
+   "why": "Um push para o próprio repositório recusa o que não é fast-forward. Se outro merge chegou antes, o integrador falha em vez de sobrescrever."},
+  {"q": "Por que os merges são sequenciais, um integrador por vez?",
+   "options": ["Dois avanços simultâneos fazem um ser recusado", "O Haiku não consegue rodar em paralelo", "O Orca limita um worker por Run", "Merges paralelos apagam as branches de ticket"],
+   "answer": 0,
+   "why": "Os dois partiriam da mesma ponta. O segundo push deixaria de ser fast-forward e seria recusado, e o ticket dele teria de ser refeito."},
+  {"q": "Por que o desenvolvedor faz merge da ponta da integração antes do worker_done?",
+   "options": ["Para trazer as colisões para a branch dele", "Para publicar o ticket direto na integração agora", "Para apagar os commits antigos da própria branch", "Para avisar ao coordenador que ele já terminou"],
+   "answer": 0,
+   "why": "O v1.3 avisa que worktrees empurram colisões para a hora do merge. Trazer a ponta antes revela o conflito ainda nas mãos de quem escreveu o código."},
+  {"q": "O template do desenvolvedor proíbe /review e /implement. Por quê?",
+   "options": ["O validador revisa uma vez, na integração", "Essas skills não funcionam dentro do Orca", "O Sonnet não tem permissão para revisar", "Revisar antes do merge apaga o histórico"],
+   "answer": 0,
+   "why": "O <code>/implement</code> chama a revisão no fim. No <code>/implement-spec</code>, os implementers só rodam <code>/tdd</code> e a revisão acontece uma vez, na branch inteira."},
+  {"q": "O integrador encontrou conflito no merge do ticket 03. O que ele faz?",
+   "options": ["worker_done com outcome failed e a saída", "Resolve o conflito e segue o merge", "Edita o código até os testes passarem", "Força o avanço da integração com --force"],
+   "answer": 0,
+   "why": "O integrador não decide código. Falha explícita leva o problema ao coordenador, que manda a correção para um desenvolvedor."},
+  {"q": "Por que os templates apontam para SPEC.md em vez de copiar o ticket?",
+   "options": ["Context pointers: uma fonte, sem cópias divergentes", "O Orca recusa specs com muitas linhas", "Copiar o ticket gastaria todos os tokens", "Os workers não conseguem ler texto colado"],
+   "answer": 0,
+   "why": "O <code>/implement-spec</code> pede comunicação esparsa por ponteiros para spec, tickets, notas e commits."},
+  {"q": "Lição 0002: como observar um worker sem tocar na aba dele?",
+   "options": ["Com worker-read, de outro terminal qualquer", "Clicando na aba dele para ver", "Rolando até o fim da aba", "Digitando Enter na aba para acordar"],
+   "answer": 0,
+   "why": "O <code>worker-read</code> lê a transcrição ou o terminal sem interagir. É o hábito de coordenador, e é o que este ensaio usa para testar a hipótese do takeover."}
+]</script>
+
+<section class="source">
+  <h2>Fonte primária desta lição</h2>
+  <p>O <a href="../.sources/pocock-v13/implement-spec.md"><code>implement-spec.md</code></a> (v1.3), lido ao lado do <a href="../lab/0005/BRIEF-coordenador.md">brief</a>. Cada regra do brief deve apontar para um passo dele ou para o guia do Orca (<code>orca-ide skills get orchestration</code>). As que não apontam para nenhum dos dois são invenção nossa e merecem desconfiança.</p>
+</section>
+
+<section class="ask">
+  <h2>Ficou alguma dúvida?</h2>
+  <p>Pergunte antes de colar o brief: “por que o validador é Opus e não Sonnet?” ou “o que acontece se o Haiku errar o merge?”. Durante o ensaio, cole aqui qualquer recibo estranho.</p>
+</section>
+
+<ol class="note" style="font-size:.8rem">
+  <li id="f1">Guia do binário, “Classify the role”: coordenador só quando o usuário pede explicitamente para supervisionar ou coordenar.</li>
+  <li id="f2"><code>implement-spec/SKILL.md</code>: “Communicate primarily through context pointers”.</li>
+  <li id="f3"><a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md">Notas do v1.3</a>, <code>/retro</code>: mudanças no ambiente, não no código.</li>
+</ol>
+
+<nav class="lesson-nav" data-course="0005" data-root="../"></nav>
+
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/course.js"></script>
+</body>
+</html>

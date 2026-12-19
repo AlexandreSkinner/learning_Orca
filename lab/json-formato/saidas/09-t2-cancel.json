@@ -1,0 +1,30 @@
+{
+  "id": "bdfd2cbc-63dd-48d5-919f-b19abed19f58",
+  "ok": true,
+  "result": {
+    "task": {
+      "id": "task_3cb18852db7d",
+      "run_id": "run_5e32025fb8c9",
+      "parent_id": null,
+      "created_by_terminal_handle": "term_2ba6a2a0-4c08-47c1-b3e8-77d989ec290a",
+      "created_by_pane_key": "83050542-47ae-47cd-a5a5-0a30a312ca16:91f2121d-c747-4bdf-9dc2-dcd9d318c982",
+      "created_by_process_incarnation": "b55ba918-2688-4865-9b0d-41aa9d850497::\\\\wsl.localhost\\Ubuntu-24.04\\home\\skinner\\projeto\\Indices_Financeiros@@817c3974:fb029293-4450-4a30-9b5c-8dd72e982364",
+      "created_by_run_generation": 1,
+      "task_title": "Teste JSON T2",
+      "display_name": "Teste JSON T2",
+      "spec": "Não executar. Task de teste de formato.",
+      "status": "failed",
+      "deps": "[\"task_b81e66cac512\"]",
+      "result": "cancelled",
+      "created_at": "2026-10-25 23:05:12",
+      "completed_at": "2026-10-25T23:05:14.521Z"
+    },
+    "mutation": {
+      "requestId": "80855b79-9a16-4547-bce2-349f13515e59",
+      "replayed": false
+    }
+  },
+  "_meta": {
+    "runtimeId": "42d5456d-1638-4c77-8c8f-1a22677b64cd"
+  }
+}

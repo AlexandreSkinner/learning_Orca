@@ -1,0 +1,120 @@
+{
+  "id": "7b837b6b-a45c-4305-9816-1eafe726f08f",
+  "ok": true,
+  "result": {
+    "worktrees": [
+      {
+        "id": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros",
+        "identity": {
+          "key": "wt2:local:0c11fa30-d63f-45ae-80cd-08aee0c2f400",
+          "executionHostId": "local",
+          "instanceId": "0c11fa30-d63f-45ae-80cd-08aee0c2f400"
+        },
+        "instanceId": "0c11fa30-d63f-45ae-80cd-08aee0c2f400",
+        "repoId": "e6475a24-36c8-4b44-82a9-199ad413b3f0",
+        "projectId": "github:alexandreskinner/indices_financeiros",
+        "hostId": "local",
+        "projectHostSetupId": "e6475a24-36c8-4b44-82a9-199ad413b3f0",
+        "path": "/home/skinner/projeto/Indices_Financeiros",
+        "head": "916e91b28d312dd4e0d7aff62d8eadc799ced321",
+        "branch": "refs/heads/master",
+        "isBare": false,
+        "isMainWorktree": true,
+        "displayName": "master",
+        "displayNameMode": "automatic",
+        "comment": "",
+        "linkedIssue": null,
+        "linkedPR": null,
+        "linkedLinearIssue": null,
+        "linkedLinearIssueWorkspaceId": null,
+        "linkedLinearIssueOrganizationUrlKey": null,
+        "linkedGitLabMR": null,
+        "linkedGitLabIssue": null,
+        "linkedBitbucketPR": null,
+        "linkedAzureDevOpsPR": null,
+        "linkedGiteaPR": null,
+        "linkedWorkItem": null,
+        "linkedTaskSourceContext": null,
+        "isArchived": false,
+        "isUnread": false,
+        "isPinned": false,
+        "sortOrder": 1796505324777,
+        "lastActivityAt": 1797201906761,
+        "workspaceStatus": "in-progress",
+        "parentWorktreeId": null,
+        "childWorktreeIds": [],
+        "lineage": null,
+        "git": {
+          "path": "/home/skinner/projeto/Indices_Financeiros",
+          "head": "916e91b28d312dd4e0d7aff62d8eadc799ced321",
+          "branch": "refs/heads/master",
+          "isBare": false,
+          "isMainWorktree": true
+        },
+        "linkedItems": []
+      },
+      {
+        "id": "37d69f51-0dd0-41bd-a4e9-74c8c9fad773::/home/skinner/projeto/Nota_Fiscal",
+        "identity": {
+          "key": "wt2:local:b6317b0d-0a8a-4f86-bedd-19963091bb9e",
+          "executionHostId": "local",
+          "instanceId": "b6317b0d-0a8a-4f86-bedd-19963091bb9e"
+        },
+        "instanceId": "b6317b0d-0a8a-4f86-bedd-19963091bb9e",
+        "repoId": "37d69f51-0dd0-41bd-a4e9-74c8c9fad773",
+        "projectId": "github:alexandreskinner/nota_fiscal",
+        "hostId": "local",
+        "projectHostSetupId": "37d69f51-0dd0-41bd-a4e9-74c8c9fad773",
+        "path": "/home/skinner/projeto/Nota_Fiscal",
+        "head": "300f70f01595249aac3d34cb77b18038e6417574",
+        "branch": "refs/heads/master",
+        "isBare": false,
+        "isMainWorktree": true,
+        "displayName": "master",
+        "displayNameMode": "automatic",
+        "comment": "",
+        "linkedIssue": null,
+        "linkedPR": null,
+        "linkedLinearIssue": null,
+        "linkedLinearIssueWorkspaceId": null,
+        "linkedLinearIssueOrganizationUrlKey": null,
+        "linkedGitLabMR": null,
+        "linkedGitLabIssue": null,
+        "linkedBitbucketPR": null,
+        "linkedAzureDevOpsPR": null,
+        "linkedGiteaPR": null,
+        "linkedWorkItem": null,
+        "linkedTaskSourceContext": null,
+        "isArchived": false,
+        "isUnread": false,
+        "isPinned": false,
+        "sortOrder": 1793147515526,
+        "manualOrder": 1796423591105,
+        "lastActivityAt": 1793150521180,
+        "workspaceStatus": "in-progress",
+        "parentWorktreeId": null,
+        "childWorktreeIds": [],
+        "lineage": null,
+        "git": {
+          "path": "/home/skinner/projeto/Nota_Fiscal",
+          "head": "300f70f01595249aac3d34cb77b18038e6417574",
+          "branch": "refs/heads/master",
+          "isBare": false,
+          "isMainWorktree": true
+        },
+        "linkedItems": []
+      }
+    ],
+    "hostScope": {
+      "hostIds": [
+        "local"
+      ],
+      "omittedHostIds": []
+    },
+    "totalCount": 2,
+    "truncated": false
+  },
+  "_meta": {
+    "runtimeId": "472be375-ad68-4d68-9782-f33a4f380d43"
+  }
+}

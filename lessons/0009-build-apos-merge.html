@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Windows depois do merge</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+
+<header class="lesson">
+  <p class="kicker">Lição 0009 · Bots × GitHub × Windows (conferido no Orca 1.4.314, em 2026-12-18)</p>
+  <h1>Merge na master, exe no Windows: o bot faz o resto</h1>
+  <p class="lede">Hoje, depois do merge de um PR no Indices_Financeiros, você pede “builda o Indices_Financeiros” e a skill gera e publica o <code>IndicesFinanceiros.exe</code>. Esta lição passa esse pedido para uma <strong>regra de bot</strong>: o merge no GitHub acorda o bot, e ele publica sozinho, sem pedir sua aprovação a cada comando.</p>
+</header>
+
+<div class="win">
+  <strong>Ganho desta lição:</strong> você sabe escrever a regra e o roteiro do bot e, para cada situação, prevê se sai exe novo, se o build é pulado ou se o bot para. Na prática opcional, um merge real do PR #58 mostra a cadeia funcionando sem trocar o exe em produção.
+</div>
+
+<h2>1. Regra, não espera</h2>
+
+<p>Na <a href="0008-vigiar-o-pr.html">lição 0008</a>, o <code>watch-pr</code> era uma espera única para <em>um</em> PR. Aqui você quer o contrário: algo que dispare em <strong>todo</strong> merge do repositório, para sempre. Isso é uma automação de bot com <code>--on</code> e sem <code>--once</code>:<a class="cite" href="#f1">[1]</a></p>
+
+<pre><code>orca automations create --bot build-indices --name "Build Windows após merge" \
+  --on "github.pr_merged in=AlexandreSkinner/Indices_Financeiros" \
+  --results-to chat --agent claude --model haiku \
+  --prompt '&lt;roteiro da seção 3&gt;'</code></pre>
+
+<div class="table-wrap"><table>
+  <tr><th>Peça</th><th>Por quê</th></tr>
+  <tr><td><code>pr_merged</code></td><td>“Fechar” não basta. O <code>pr_closed</code> é <em>“a pull request is closed without merging”</em>. O merge vale mesmo quando foi você: <em>“What GitHub itself reports starts a rule whoever caused it, your own pushes and merges included.”</em><a class="cite" href="#f1">[1]</a></td></tr>
+  <tr><td><code>--results-to chat</code></td><td>Em regras só de eventos do GitHub, o padrão é <code>thread</code>: o resultado viraria comentário no PR, com caminhos de pastas do seu Windows. Com <code>chat</code>, fica no Orca.<a class="cite" href="#f1">[1]</a></td></tr>
+  <tr><td><code>--agent claude --model haiku</code></td><td>Uma automação de bot pode usar outro modelo e continua rodando como o bot, com a pasta e os conectores dele.<a class="cite" href="#f1">[1]</a> O roteiro é mecânico, e o Haiku é o modelo que a sua missão reserva para integrar e testar.</td></tr>
+</table></div>
+
+<h2>2. O caminho do código até o exe</h2>
+
+<p>A armadilha principal está aqui. A SKILL.md do build diz que o espelho <code>C:\dev\Indices_Financeiros</code> é mantido por <code>git pull</code>, e que o <code>origin</code> dele <em>“aponta para a pasta WSL via UNC, não para o GitHub”</em>.<a class="cite" href="#f2">[2]</a> Conferi: o <code>origin</code> do espelho é <code>\\wsl.localhost\Ubuntu-24.04\home\skinner\projeto\Indices_Financeiros</code>.</p>
+
+<figure>
+<svg viewBox="0 0 640 170" role="img" aria-label="GitHub master, fetch para master no WSL, git pull para o espelho no Windows, pyinstaller, publicação em TM_EXECUTAVEL">
+  <rect class="svg-box" x="5" y="50" width="110" height="46" rx="6"/>
+  <text class="svg-text" x="60" y="70" text-anchor="middle">GitHub</text><text class="svg-small" x="60" y="86" text-anchor="middle">master (merge)</text>
+  <path class="svg-line-accent" d="M115 73 H160"/><path class="svg-line" d="M154 68 L160 73 L154 78"/>
+  <text class="svg-small" x="137" y="62" text-anchor="middle">fetch</text>
+  <text class="svg-small" x="137" y="110" text-anchor="middle">ninguém faz</text>
+  <text class="svg-small" x="137" y="123" text-anchor="middle">sozinho!</text>
+  <rect class="svg-accent" x="160" y="50" width="110" height="46" rx="6"/>
+  <text class="svg-text" x="215" y="70" text-anchor="middle">WSL</text><text class="svg-small" x="215" y="86" text-anchor="middle">master local</text>
+  <path class="svg-line" d="M270 73 H315"/><path class="svg-line" d="M309 68 L315 73 L309 78"/>
+  <text class="svg-small" x="292" y="62" text-anchor="middle">pull UNC</text>
+  <rect class="svg-box" x="315" y="50" width="120" height="46" rx="6"/>
+  <text class="svg-text" x="375" y="70" text-anchor="middle">C:\dev\…</text><text class="svg-small" x="375" y="86" text-anchor="middle">espelho + venv</text>
+  <path class="svg-line" d="M435 73 H480"/><path class="svg-line" d="M474 68 L480 73 L474 78"/>
+  <text class="svg-small" x="457" y="62" text-anchor="middle">pyinstaller</text>
+  <rect class="svg-box" x="480" y="50" width="155" height="46" rx="6"/>
+  <text class="svg-text" x="557" y="70" text-anchor="middle">C:\TM_EXECUTAVEL</text><text class="svg-small" x="557" y="86" text-anchor="middle">Task Scheduler roda</text>
+  <text class="svg-small" x="320" y="155" text-anchor="middle">build.ps1 cobre do espelho em diante; o primeiro salto é responsabilidade do roteiro</text>
+</svg>
+<figcaption>O merge acontece no GitHub. O espelho só enxerga o <code>master</code> <em>local</em> do WSL. Sem o fetch, o script compara commits velhos e diz “build pulado”. Parece sucesso.</figcaption>
+</figure>
+
+<p>Por isso o roteiro começa atualizando o <code>master</code> local sem fazer checkout: <code>git fetch origin master:master</code>. Funciona porque o seu checkout principal está em outra branch (hoje, <code>docs/remove-chrome-selenium-documentacao</code>). Se o <code>master</code> estiver aberto no checkout, o git recusa o fetch, e o bot deve parar.</p>
+
+<h2>3. O roteiro (o <code>--prompt</code>)</h2>
+
+<p class="note"><span class="tag-new">2026-12-19</span> O roteiro ganhou o passo 5: o bot manda um toast do Windows com o resultado, mesmo quando para. Você fica sabendo do deploy sem abrir o Orca, como no <code>loop.sh</code>. E o caminho do <code>build.ps1</code> passou para aspas duplas: sem nenhuma aspa simples no texto, o roteiro inteiro cabe no <code>--prompt '…'</code> da seção 1.</p>
+
+<pre><code>Um PR foi mergeado no AlexandreSkinner/Indices_Financeiros. Siga na ordem. No primeiro problema, não continue: faça só os passos 4 e 5, dizendo o motivo.
+1. Leia o PR do evento: gh pr view &lt;n&gt; -R AlexandreSkinner/Indices_Financeiros --json baseRefName,mergeCommit.
+   Se a base não for master, diga isso e pare.
+2. Atualize o master local do WSL sem checkout:
+   git -C /home/skinner/projeto/Indices_Financeiros fetch origin master:master
+   Confira que git -C … rev-parse master é o mergeCommit. Se o fetch for recusado ou o commit não bater, diga e pare.
+3. Rode o build (só isto, sem -Force):
+   powershell.exe -ExecutionPolicy Bypass -File "C:\Users\alexa\.claude\skills\build-windows-indices-financeiros\scripts\build.ps1"
+4. Responda em até 5 linhas: PR, commit, se houve rebuild ou "build pulado", se publicou, e a última linha do script.
+5. Avise no Windows, sempre, inclusive quando parou:
+   /home/skinner/.local/bin/toast-windows "Build Indices: &lt;publicado | pulado | parou&gt;" "PR #&lt;n&gt;, &lt;commit curto&gt;: &lt;última linha do script ou motivo&gt;"
+   Sem aspas, crases nem $ dentro dos dois textos.
+Nunca: rodar o exe (no máximo com --dry-run), mexer no .env ou em C:\TM_EXECUTAVEL à mão, abrir PR, comentar no GitHub.</code></pre>
+
+<p>Duas escolhas de propósito:</p>
+<ul>
+  <li><strong>O aviso também é um script.</strong> O <code>toast-windows</code> é o mesmo código do <code>notificar()</code> do <code>loop.sh</code>, testado nas paradas e no sucesso. O bot só passa título e texto; quem monta o comando do PowerShell é o script. Ele sempre sai com 0, para que um aviso que falhou não vire um build que “falhou”.</li>
+  <li><strong>Chamar o script, não a skill.</strong> A skill é uma instrução que um modelo interpreta. O script faz sempre a mesma coisa. Também não confirmei se o Claude Code que o bot roda carrega as suas skills pessoais (<code>~/.claude/skills</code>). Chamando o script, essa dúvida deixa de importar.</li>
+  <li><strong>O próprio script já protege a produção:</strong> se o exe estiver rodando, ele aborta antes de trocar qualquer coisa; se o exe novo for idêntico (SHA-256) ao publicado, não troca nada; e o anterior vira <code>IndicesFinanceiros.bak.exe</code>.<a class="cite" href="#f2">[2]</a></li>
+</ul>
+
+<p class="note">Escrevi o roteiro supondo que o bot mora no <strong>WSL</strong>, de onde o <code>powershell.exe</code> funciona. Se ele morar no Windows (pendência da 0006), os passos 1, 2 e 5 precisam passar por <code>wsl.exe</code>. O passo 3 da prática descobre isso.</p>
+
+<h2>4. Sem aprovar cada passo</h2>
+
+<p>Um run deste roteiro dispara uns cinco comandos (<code>gh</code>, <code>git fetch</code>, <code>git rev-parse</code>, <code>powershell.exe</code>, <code>toast-windows</code>). Com <strong>Ask for approval</strong>, você clicaria em cada um, a cada merge, o que derruba o motivo de automatizar. A saída é mudar <strong>onde fica o controle</strong>, não tirá-lo:</p>
+
+<div class="roles">
+  <div class="role"><span class="tag">Controle</span><h3>O merge é a aprovação</h3><p>Você só faz merge depois do <code>/review</code>. A regra dispara depois do merge, então o clique que autoriza o deploy é o próprio merge.</p></div>
+  <div class="role"><span class="tag">Isolamento</span><h3>Um bot só para isso</h3><p>Crie um bot <code>build-indices</code> com o modo padrão, <strong>Full access</strong>,<a class="cite" href="#f3">[3]</a> e <em>Who can ask</em> só com você. O <code>lab-indices</code> continua só lendo, com Ask for approval. Cada bot tem um nível de confiança.</p></div>
+  <div class="role"><span class="tag">Limite</span><h3>O roteiro é estreito</h3><p>Um repositório, um evento, cinco comandos, nada de escrita no GitHub. O script já recusa as situações perigosas.</p></div>
+</div>
+
+<p class="note">Com franqueza: a lista do “Nunca” é instrução, não trava. O Orca não a impõe, assim como não impõe a regra “só faça merge quando o dono pedir”.<a class="cite" href="#f4">[4]</a> Com Full access, a segurança vem do roteiro estreito, do script e de você revisar antes do merge. Não verifiquei o que os modos intermediários (Accept edits, Approve for me) fazem com comandos de shell. Se quiser um meio-termo, esse é o próximo teste.</p>
+
+<h2>5. Treino: o que acontece?</h2>
+
+<p>Para cada situação, diga o resultado antes de clicar. A menos que o cenário diga outra coisa, a regra e o roteiro são os desta lição.</p>
+
+<div class="decide" data-decide="d9"></div>
+<script type="application/json" id="d9">{
+ "choices": [
+  "Sai exe novo em C:\\TM_EXECUTAVEL",
+  "Build pulado; o exe publicado não muda",
+  "Nada dispara: não houve pr_merged",
+  "O bot para antes do build e avisa você",
+  "O script falha sem trocar nada publicado"
+ ],
+ "items": [
+  {"q": "Você faz o merge do PR #58, que só mexe em arquivos de <code>docs/</code>.", "answer": 1,
+   "why": "Desde o último build (carimbo 916e91b), só mudou documentação. O script compara o carimbo com o HEAD e pula o build. Esse é o teste seguro da prática."},
+  {"q": "Alguém tirou o passo 2 (fetch) do roteiro. Você faz o merge de um PR que muda <code>src/coleta.py</code>.", "answer": 1,
+   "why": "É a armadilha. O espelho puxa o master <em>local</em> do WSL, que ainda está no commit antigo. Para o script, nada mudou: “build pulado”, e parece que deu certo."},
+  {"q": "Você fecha um PR sem fazer merge.", "answer": 2,
+   "why": "Fechar sem merge gera <code>pr_closed</code>. A regra escuta só <code>pr_merged</code>."},
+  {"q": "Você faz o merge de um PR que muda <code>src/coleta.py</code>. O <code>master</code> não está aberto no checkout principal.", "answer": 0,
+   "why": "O fetch traz o merge, o espelho puxa, há <code>.py</code> mudado: rebuild e publicação, com o anterior guardado como .bak.exe."},
+  {"q": "Um PR foi mergeado numa branch <code>feature/…</code>, não na master.", "answer": 3,
+   "why": "<code>pr_merged</code> dispara para qualquer base. O passo 1 do roteiro confere a <code>baseRefName</code> e para."},
+  {"q": "Você deixou o <code>master</code> aberto no checkout principal do WSL e faz o merge de um PR com <code>.py</code>.", "answer": 3,
+   "why": "O git recusa <code>fetch origin master:master</code> na branch que está aberta. O roteiro manda parar e dizer. Faça o <code>git pull</code> você mesmo e peça o build."},
+  {"q": "O merge traz código novo, mas o Task Scheduler está rodando o <code>IndicesFinanceiros.exe</code> nessa hora.", "answer": 4,
+   "why": "A SKILL.md: “Se o exe estiver em execução (agendador), o script aborta antes de trocar qualquer coisa.” Espere a execução terminar e peça de novo."},
+  {"q": "O PR mergeado só muda o <code>requirements.txt</code>.", "answer": 0,
+   "why": "Mudança em <code>requirements*.txt</code> conta como relevante: <code>pip install</code> e rebuild. É justamente o caso em que vale testar com <code>--dry-run</code> (ver o problema do <code>getpass</code> na SKILL.md)."}
+ ]
+}</script>
+
+<h2>6. Prática real (opcional · ≈15 min)</h2>
+
+<ol>
+  <li><strong>Crie o bot <code>build-indices</code></strong> pela IDE, como na <a href="0006-bot-do-orca.html">0006</a>. Propósito: “Publico o build Windows do Indices_Financeiros depois de merge na master. Não altero código e não escrevo no GitHub.” Use Claude Code e deixe a permissão no padrão (Full access).
+    <details><summary>Resposta</summary><p>O modo padrão já é Full access.<a class="cite" href="#f3">[3]</a> Não abra o <em>Who can ask</em> para ninguém: quem estiver na lista usaria o seu acesso, e este bot publica em produção.</p></details></li>
+
+  <li><strong>Ligue o GitHub</strong> a este bot, só no Indices_Financeiros (mesmo caminho do passo 2 da <a href="0008-vigiar-o-pr.html">0008</a>).
+    <details><summary>Resposta</summary><p>Sem o conector, o <code>create</code> recusa o evento, e o <code>automations list</code> marca a regra como “won't fire”.<a class="cite" href="#f1">[1]</a></p></details></li>
+
+  <li><strong>Descubra onde ele mora.</strong> No Home Chat: <code>Rode pwd, uname -a e powershell.exe -NoProfile -Command '$PSVersionTable.PSVersion'. Não altere nada.</code>
+    <details><summary>Resposta</summary><p><code>/home/…</code> e <code>Linux … microsoft</code>: mora no WSL, e o roteiro serve como está. <code>C:\…</code>, ou <code>uname</code> não encontrado: mora no Windows. Nesse caso, troque os passos 1 e 2 do roteiro por <code>wsl.exe -e git -C /home/skinner/projeto/Indices_Financeiros …</code>, e o 5 por <code>wsl.exe -e /home/skinner/.local/bin/toast-windows …</code>. Cole aqui o resultado, que fecha uma pendência aberta desde a 0006.</p></details></li>
+
+  <li><strong>Peça a regra.</strong> Cole o comando da seção 1 com o roteiro da seção 3 e acrescente: <code>Depois rode orca automations show &lt;id&gt; e me diga quando dispara, onde roda e para onde vão os resultados.</code>
+    <details><summary>Resposta</summary><p>O <code>show</code> deve mostrar o evento <code>github.pr_merged</code> com o repositório guardado como referência, e <code>results to: chat</code>.<a class="cite" href="#f1">[1]</a> Como o run é novo a cada merge (<code>--runs-in new</code>, o padrão), cada build ganha uma conversa própria sob o bot. Para desligar sem apagar: <code>orca automations edit &lt;id&gt; --disabled</code>.<a class="cite" href="#f5">[5]</a></p></details></li>
+
+  <li><strong>Faça o merge do #58</strong> quando quiser (é uma mudança só de documentação). Antes, preveja a resposta do bot.
+    <details><summary>Resposta (abra depois de prever)</summary><p>Esperado: o fetch traz o merge do #58, o espelho puxa, e o script diz que o exe é do <code>916e91b</code> e que nada de código mudou: <strong>build pulado</strong>. O exe de produção não é tocado, e aparece o toast “Build Indices: pulado”. Se o bot disser “build pulado” <em>sem</em> o commit do merge, o fetch falhou: é exatamente a armadilha da seção 2. Cole aqui a resposta do bot.</p></details></li>
+</ol>
+
+<p class="note">Isto amplia a missão: ela terminava em <code>/pr</code> e <code>/retro</code>, e agora inclui publicar depois do merge (ver <a href="../MISSION.md">MISSION.md</a>). O que ainda falta na cadeia são testes antes de publicar. A skill não roda testes, e o repositório não tem CI. Um workflow com <code>pytest</code> fecharia esse buraco: é o candidato natural a uma próxima lição.</p>
+
+<h2>7. Retrieval</h2>
+<p>Sem olhar: desenhe de cabeça os quatro lugares por onde o código passa entre o merge e o exe publicado. Qual salto o <code>build.ps1</code> não faz?</p>
+
+<div class="quiz" data-quiz="q9"></div>
+<script type="application/json" id="q9">[
+ {"q": "Qual evento a regra deve escutar para buildar depois de um merge?",
+  "options": ["github.pr_merged, que vale até para os seus merges", "github.pr_closed, que vale para todo PR que fecha", "github.ci_passed, que vale quando o CI fica verde", "github.pr_pushed, que vale a cada push no PR aberto"],
+  "answer": 0,
+  "why": "pr_closed é só “closed without merging”. ci_passed nunca dispara num repositório sem CI. O merge é relatado pelo GitHub, então vale mesmo quando você o fez."},
+ {"q": "Por que o roteiro roda <code>git fetch origin master:master</code> antes do build?",
+  "options": ["O espelho do Windows puxa do WSL, não do GitHub", "O PyInstaller só aceita commits que vieram do GitHub", "O script do build apaga o master local se não houver", "O Orca exige um fetch antes de qualquer automação"],
+  "answer": 0,
+  "why": "O origin do espelho é a pasta do WSL via UNC. Sem o fetch, o master local fica no commit antigo, e o build é pulado em silêncio."},
+ {"q": "Por que o roteiro chama o <code>build.ps1</code> em vez de pedir a skill de build?",
+  "options": ["O script faz sempre o mesmo; a skill é interpretada", "A skill só funciona quando aberta pelo próprio dono", "O script roda mais rápido por não usar nenhum modelo", "A skill publica direto, sem nenhuma proteção própria"],
+  "answer": 0,
+  "why": "Numa automação sem ninguém olhando, você quer um caminho determinístico. E não está verificado que o bot carrega as suas skills pessoais."},
+ {"q": "Sem aprovar cada comando, onde fica o controle humano deste deploy?",
+  "options": ["No merge que você faz depois do /review", "No clique de aprovação de cada comando", "Na lista do Nunca escrita no roteiro", "No Orca Cloud, que confere cada build"],
+  "answer": 0,
+  "why": "A regra só dispara depois do merge, então o merge é a aprovação. A lista do “Nunca” é instrução: o Orca não a impõe."},
+ {"q": "O Task Scheduler está rodando o exe quando o build termina. O que acontece?",
+  "options": ["O script aborta antes de trocar qualquer arquivo", "O script mata o processo e publica o exe novo", "O bot espera o fim da execução e publica sozinho", "O exe novo é publicado ao lado com outro nome"],
+  "answer": 0,
+  "why": "Da SKILL.md: “Se o exe estiver em execução (agendador), o script aborta antes de trocar qualquer coisa.”"}
+]</script>
+
+<div class="source">
+  <h2>Fonte primária desta lição</h2>
+  <p>A <code>SKILL.md</code> da sua skill de build (<code>~/.claude/skills/build-windows-indices-financeiros/SKILL.md</code>): é ela que explica o espelho, as regras de pular o build e as proteções da publicação. Para a regra do bot, use a seção <em>Bot automations and events</em> do guia embutido (<code>orca skills get orca-cli --reference automations</code>). Consulta rápida: <a href="../reference/build-apos-merge.html">referência “Build depois do merge”</a>.</p>
+</div>
+
+<div class="ask">
+  <h2>Ficou alguma dúvida?</h2>
+  <p>Pergunte ao seu professor (o agente). Por exemplo: “dá para rodar os testes antes do build?”, “e se eu quiser fazer o mesmo para o Nota_Fiscal?” ou “como seria um CI com pytest no GitHub Actions?”. E cole aqui as respostas dos passos 3 a 5.</p>
+</div>
+
+<ol class="note" style="font-size:.85rem">
+  <li id="f1"><code>orca skills get orca-cli --reference automations</code> (1.4.314), seção <em>Bot automations and events</em>, e <code>trigger-options --source github</code>. Cópias em <code>.sources/orca-1.4.314/</code>.</li>
+  <li id="f2"><code>~/.claude/skills/build-windows-indices-financeiros/SKILL.md</code> e <code>scripts/build.ps1</code> (lidos em 2026-12-18). Carimbo do último build: <code>916e91b</code>. Espelho na branch <code>master</code>, com <code>origin</code> = pasta WSL.</li>
+  <li id="f3"><a href="https://orca.dev/docs/bots/security">Orca docs: Bot security</a>: <em>“Orca's default chat permission is Full access.”</em> (citado na lição 0006).</li>
+  <li id="f4"><a href="https://orca.dev/docs/bots/connectors">Orca docs: Bot connectors</a>, seção GitHub: o bot é instruído a aprovar ou fazer merge só quando você pedir; <em>“Orca doesn't enforce this.”</em></li>
+  <li id="f5"><code>orca automations edit --help</code> (1.4.314): <code>--enabled</code> / <code>--disabled</code>.</li>
+</ol>
+
+<nav class="lesson-nav" data-course="0009" data-root="../"></nav>
+
+</main>
+<script src="../assets/decide.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/course.js"></script>
+</body>
+</html>

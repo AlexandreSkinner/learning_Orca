@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worktree pronta</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+<main>
+
+<header class="lesson">
+  <p class="kicker">Referência · Setup e permissões de worker (Orca 1.4.309, Claude Code 2.1.346)</p>
+  <h1>Worktree pronta: consulta rápida</h1>
+  <p class="lede">O que uma worktree nova não traz, como o setup do Orca completa isso e como as permissões do worker se combinam. Lição: <a href="../lessons/0007-worktree-pronta-python.html">0007</a>. Script: <a href="../lab/0007/setup.sh"><code>lab/0007/setup.sh</code></a>.</p>
+</header>
+
+<h2>A regra</h2>
+<p><strong>Uma worktree só tem o que está no git.</strong> Tudo o que é ignorado precisa vir do setup ou não existe para o worker.</p>
+<div class="table-wrap">
+<table>
+  <tr><th>Indices_Financeiros</th><th>Ignorado por</th><th>O setup cria</th></tr>
+  <tr><td><code>venv/</code> (Python 3.14)</td><td><code>.gitignore</code></td><td><code>$HOME/.local/bin/python3.14 -m venv venv</code> + <code>pip install -r requirements-dev.txt</code> (≈9 s)</td></tr>
+  <tr><td><code>.env</code> (<code>ORACLE_*</code>)</td><td><code>.gitignore</code></td><td>Valores fictícios. Basta existirem; 192 testes passam</td></tr>
+  <tr><td><code>.claude/settings.local.json</code></td><td><code>~/.config/git/ignore</code></td><td>Allow estreito + deny <code>git push</code></td></tr>
+</table>
+</div>
+
+<h2>Setup no Orca</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Origem</th><th>Onde</th><th>Vale quando</th></tr>
+  <tr><td><code>orca.yaml</code> → <code>scripts.setup</code></td><td>Raiz do repo, commitado</td><td>Lido da revisão da worktree nova (precisa estar na base)</td></tr>
+  <tr><td>Hook local</td><td>Settings → Repository</td><td>Imediato, sem commit. Sem escolha salva e hook preenchido: “Local only”</td></tr>
+</table>
+</div>
+<ul>
+  <li>Escolha da origem: <strong>orca.yaml only</strong> · <strong>Local only</strong> · <strong>Run both</strong> (YAML primeiro, depois o local).</li>
+  <li>Política: rodar sempre · perguntar · pular. CLI: <code>--setup run|skip|inherit</code> (<code>inherit</code> segue a política).</li>
+  <li>Ordem: <code>setupAgentStartupPolicy: start-immediately</code> (padrão) ou <code>wait-for-setup</code>. Um “wait” local tem precedência.</li>
+  <li>Roda num terminal <strong>Setup</strong>, bash com <code>set -e</code> (Linux/macOS). Variáveis: <code>ORCA_WORKTREE_PATH</code>, <code>ORCA_ROOT_PATH</code>, <code>ORCA_WORKSPACE_NAME</code>.</li>
+  <li>Setup que falha deixa a aba Setup aberta. Worktree existente ou <code>current</code> nunca roda setup de novo.</li>
+  <li><code>scripts.archive</code>: roda antes da remoção, só com <code>worktree rm --run-hooks</code>.</li>
+</ul>
+
+<h2>Permissões: modo × regras</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Orca (Settings → Agents → Agent Permissions)</th><th>Claude Code</th><th><code>allow</code></th><th><code>deny</code></th></tr>
+  <tr><td>Manual</td><td>pergunta</td><td>evita a pergunta</td><td>bloqueia</td></tr>
+  <tr><td>Auto</td><td>aprova rotina sozinho</td><td>regras estreitas valem; amplas (<code>Bash(*)</code>, <code>Bash(python*)</code>) caem</td><td>bloqueia</td></tr>
+  <tr><td>Yolo</td><td><code>--dangerously-skip-permissions</code></td><td>sem efeito</td><td><strong>bloqueia</strong></td></tr>
+</table>
+</div>
+<ul>
+  <li>Ordem de avaliação: <code>deny</code> → <code>ask</code> → <code>allow</code>; vence o primeiro que casar.</li>
+  <li>Listas de todos os arquivos se somam (gerenciado, linha de comando, local, projeto, usuário).</li>
+  <li><code>settings.local.json</code> fora do git: o <code>allow</code> vale sem confiança na pasta. Commitado (<code>settings.json</code>): o <code>allow</code> espera a confiança; <code>deny</code> e <code>ask</code> valem na hora.</li>
+  <li>Sintaxe: <code>Bash(git log *)</code> casa <code>git log</code> e <code>git log -5</code>; o espaço antes do <code>*</code> faz parte da regra. <code>Bash(ls:*)</code> = <code>Bash(ls *)</code>.</li>
+  <li>“A worktree is an isolated checkout, not a security sandbox.”</li>
+  <li><strong>Folder trust</strong> (Settings → Agents) vem ligado: o agente não para no “confiar nesta pasta?”. Por repositório: <strong>Let each agent ask</strong>.</li>
+</ul>
+
+<h2>Worker numa worktree nova (1.4.309)</h2>
+<p>Rodar de um terminal <strong>do Orca</strong> no WSL (lá, <code>local</code> = runtime do WSL). Id do Indices_Financeiros: <code>e6475a24-36c8-4b44-82a9-199ad413b3f0</code>.</p>
+<pre><code>orca-ide repo list --json                                      # id e hookSettings.scripts.setup
+orca-ide orchestration worker-start --environment local --spec-file &lt;arq&gt; \
+  --worktree new-top-level --repo id:&lt;id&gt; --name &lt;nome&gt; \
+  --agent claude --model sonnet --setup run --json
+orca-ide orchestration check --wait --types worker_done,escalation --json
+orca-ide orchestration worker-show --dispatch &lt;id&gt; --json      # agentWait, autoReleaseAt
+orca-ide orchestration worker-release --dispatch &lt;id&gt; --json   # já pode estar liberado
+orca-ide worktree rm --worktree name:&lt;nome&gt; --delete-branch --json</code></pre>
+<ul>
+  <li><code>launch.effective</code> só com <code>worker-show --full</code> (<code>result.worker.startOptions.launch.effective</code>). Dispatch ids começam com <code>ctx_</code>.</li>
+  <li><code>agentWait: null</code> = olhou e não há espera. Campo ausente = não olhou.</li>
+  <li>Após <code>worker_done</code>, liberação automática em ≈2 min (<code>autoReleaseAt</code>), salvo <code>keepOpenByDefault</code>.</li>
+  <li><code>worktree rm</code> mantém a branch, a não ser que você passe <code>--delete-branch</code>; mesmo assim só a apaga se provar que foi integrada.</li>
+</ul>
+
+<nav class="lesson-nav" data-course="ref:worktree-pronta" data-root="../"></nav>
+
+</main>
+<script src="../assets/course.js"></script>
+</body>
+</html>

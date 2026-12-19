@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worktree pronta para Python</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+
+<header class="lesson">
+  <p class="kicker">Lição 0007 · Laboratório: Indices_Financeiros · conferida no Orca 1.4.314</p>
+  <h1>Worktree pronta: o worker roda a suíte sem você tocar em nada</h1>
+  <p class="lede">O ensaio 0005 só mexia em Markdown. Código Python é outra história: o worker precisa de um <code>venv</code>, de variáveis de ambiente e de permissão para rodar o <code>pytest</code>. Nada disso vem do git. Esta lição resolve as três faltas com um único script de setup e verifica o resultado com um worker de verdade.</p>
+</header>
+
+<div class="win">
+  <strong>Ganho desta lição:</strong> uma worktree nova sai do setup com <code>venv</code>, <code>.env</code> fictício e permissões mínimas, e um worker Sonnet devolve <code>192 passed</code> sem pedir nada a você. Com isso, a próxima Run do time pode ter tickets de código.
+</div>
+
+<h2>1. A causa: uma worktree só tem o que está no git</h2>
+
+<p>Uma worktree é um segundo checkout do mesmo repositório. Ela recebe os arquivos <em>rastreados</em> da branch base, e só. Compare o seu checkout principal com uma worktree recém-criada a partir da <code>master</code>:</p>
+
+<div class="table-wrap">
+<table>
+  <tr><th>O que o worker precisa</th><th>No checkout principal</th><th>Na worktree nova</th><th>Por quê</th></tr>
+  <tr><td>Python 3.14 + pacotes</td><td><code>venv/</code></td><td>falta</td><td><code>venv/</code> está no <code>.gitignore</code></td></tr>
+  <tr><td><code>ORACLE_USER</code>, <code>ORACLE_PASSWORD</code>, <code>ORACLE_DSN</code></td><td><code>.env</code> (real)</td><td>falta</td><td><code>.env</code> está no <code>.gitignore</code></td></tr>
+  <tr><td>Regras de permissão do projeto</td><td><code>.claude/settings.local.json</code></td><td>falta</td><td>ignorado pelo seu <code>~/.config/git/ignore</code></td></tr>
+</table>
+</div>
+
+<p>Testei num clone limpo: sem as variáveis <code>ORACLE_*</code>, a suíte nem começa (<code>ConfigurationError: Configurações de banco de dados incompletas</code>). Com valores <strong>fictícios</strong>, passam todos os 192 testes. Os testes nunca falam com o Oracle; só exigem que as variáveis existam.</p>
+
+<p class="note">A terceira linha da tabela tem um lado bom e um ruim. O bom: o seu <code>settings.local.json</code> libera <code>git push *</code>, <code>gh pr *</code> e <code>sudo apt …</code>, e nada disso vaza para as worktrees dos workers. O ruim: um worker em <code>--worktree current</code>, como o da lição 0002, roda no checkout principal e <em>herda</em> essas liberações.</p>
+
+<h2>2. O conserto: um script de setup</h2>
+
+<p>O Orca roda um script quando cria uma worktree. Ele pode vir de dois lugares:<a class="cite" href="#f1">[1]</a></p>
+<ul>
+  <li><code>scripts.setup</code> num <code>orca.yaml</code> <strong>commitado</strong> na raiz do repositório. É lido da revisão da worktree nova, então só vale depois de entrar na <code>master</code>.</li>
+  <li>Um <strong>hook local</strong>, em <strong>Settings → Repository</strong>. Não precisa de commit. Sem <code>orca.yaml</code>, um hook local preenchido é o que roda.</li>
+</ul>
+<p>Nesta lição use o hook local: é um experimento, e a sua regra é nunca commitar direto na <code>master</code>. Quando o script estiver aprovado, ele vira um <code>orca.yaml</code> por PR. O Orca roda o setup num terminal <strong>Setup</strong>, com bash e <code>set -e</code>, e entrega o caminho da worktree em <code>$ORCA_WORKTREE_PATH</code>.<a class="cite" href="#f1">[1]</a></p>
+
+<p>O script está em <a href="../lab/0007/setup.sh"><code>lab/0007/setup.sh</code></a>. São três blocos, um para cada linha da tabela:</p>
+
+<pre><code>cd "$ORCA_WORKTREE_PATH"
+
+# 1. Ambiente Python
+"$HOME/.local/bin/python3.14" -m venv venv
+venv/bin/pip install -q -r requirements-dev.txt
+
+# 2. .env FICTÍCIO (nunca o real)
+printf 'ORACLE_USER=teste\nORACLE_PASSWORD=teste\nORACLE_DSN=localhost/teste\n' &gt; .env
+
+# 3. Permissões mínimas do worker
+mkdir -p .claude
+cat &gt; .claude/settings.local.json &lt;&lt;'JSON'
+{ "permissions": {
+    "allow": [ "Bash(venv/bin/python -m pytest *)", "Bash(git status *)",
+               "Bash(git diff *)", "Bash(git log *)", "Bash(orca-ide orchestration *)" ],
+    "deny":  [ "Bash(git push *)" ] } }
+JSON</code></pre>
+
+<p>Três escolhas que merecem explicação:</p>
+<ul>
+  <li><strong>Caminho absoluto do Python.</strong> O <code>python3</code> do sistema é o 3.12, e o projeto pede o 3.14 (<code>.python-version</code>). O <code>python3.14</code> fica em <code>~/.local/bin</code>, que talvez não esteja no <code>PATH</code> do terminal de setup. Testei o script com um <code>PATH</code> mínimo: 9 segundos, 65 pacotes, 192 testes aprovados.</li>
+  <li><strong><code>.env</code> fictício.</strong> Copiar o <code>.env</code> real daria a senha do Oracle a todo worker. Com o fictício, se um worker rodar o programa em vez dos testes, ele falha ao conectar em <code>localhost</code> e não toca no banco de verdade. É a mesma ideia da sua regra de DDL em banco descartável.</li>
+  <li><strong>Permissões num arquivo local da worktree.</strong> O Claude Code combina as listas de todos os arquivos de settings.<a class="cite" href="#f2">[2]</a> Duas frases da doc decidem o desenho: <em>“Its allow rules don't wait for trust while the file stays untracked”</em><a class="cite" href="#f2">[2]</a> e <em>“Deny rules block in every mode, including <code>bypassPermissions</code>.”</em><a class="cite" href="#f3">[3]</a> Ou seja, o <code>allow</code> já vale numa pasta nova, e o <code>deny</code> do <code>git push</code> vale até no modo mais permissivo.</li>
+</ul>
+
+<h3>Quem decide se o worker pergunta</h3>
+<p class="note">E a pergunta “a pasta nova é confiável?” do Claude Code? O Orca responde por você: <em>“Folder trust — on by default so coding agents start in repositories you add without stopping at per-agent folder-trust prompts.”</em><a class="cite" href="#f4">[4]</a> Dá para desligar em Settings → Agents, ou escolher <strong>Let each agent ask</strong> nas configurações de um repositório.</p>
+
+<p>Antes das regras vem o <strong>modo</strong>. O Orca define o modo de toda sessão nova em <strong>Settings → Agents → Agent Permissions</strong>:<a class="cite" href="#f4">[4]</a></p>
+<div class="table-wrap">
+<table>
+  <tr><th>Modo no Orca</th><th>O que acontece no Claude Code</th><th>Efeito das regras do setup</th></tr>
+  <tr><td><strong>Manual</strong></td><td>Pergunta antes de cada ação não liberada</td><td>O <code>allow</code> evita as perguntas da tarefa; o resto para e espera você</td></tr>
+  <tr><td><strong>Auto</strong></td><td>O próprio Claude aprova o que é rotina<a class="cite" href="#f4">[4]</a></td><td>Regras estreitas como as do script continuam valendo<a class="cite" href="#f3">[3]</a></td></tr>
+  <tr><td><strong>Yolo</strong></td><td>Lança com <code>--dangerously-skip-permissions</code><a class="cite" href="#f4">[4]</a></td><td><code>allow</code> não faz diferença; o <code>deny</code> ainda bloqueia o push<a class="cite" href="#f3">[3]</a></td></tr>
+</table>
+</div>
+<p>O worker da lição 0002 rodou comandos sem pedir nada, então o seu Orca provavelmente <em>não</em> está em Manual. O script funciona nos três modos. A doc do Orca recomenda Manual, a não ser que você confie no agente e na tarefa, e lembra: <em>“A worktree is an isolated checkout, not a security sandbox.”</em><a class="cite" href="#f4">[4]</a></p>
+
+<h2>3. Antes de rodar: preveja</h2>
+<p>Escreva num papel: (a) em que ordem aparecem as abas da worktree nova; (b) se o worker vai pedir permissão; (c) o que o <code>git status</code> do seu checkout principal mostra no fim. Compare no passo 6.</p>
+
+<h2>4. Prática (≈15 minutos)</h2>
+
+<p>Terminal <strong>dentro do Orca</strong>, no Indices_Financeiros (WSL), com o app aberto. Você é o coordenador, como na 0002.</p>
+
+<ol>
+  <li><strong>Veja o modo de permissão.</strong> Abra <strong>Settings → Agents → Agent Permissions</strong> e anote o valor. Não mude nada.
+    <details><summary>Resposta (abra depois de olhar)</summary>
+    <p>Qualquer um dos três serve para esta prática. Anote assim mesmo: é o dado que falta para decidir o modo do time (seção 5). Se a tela mostrar <strong>argumentos personalizados</strong> no Claude, o Orca trata isso como escolha explícita e deixa de migrar o modo daquele agente.<a class="cite" href="#f4">[4]</a></p></details></li>
+
+  <li><strong>Troque o setup.</strong> Em <strong>Settings → Repository</strong>, no Indices_Financeiros, cole o conteúdo de <code>lab/0007/setup.sh</code> no campo de setup (troque o que estiver lá). Deixe o setup rodar automaticamente e, se houver a opção, marque <strong>esperar o setup</strong> antes de iniciar o agente.
+    <details><summary>Resposta</summary>
+    <p>Conferido em 13/12, antes de você colar: o setup do Indices_Financeiros estava <strong>vazio</strong> (<code>hookSettings.scripts.setup: ""</code>). O <code>npm install</code> de outubro sumiu quando o Orca passou a tratar o WSL como um servidor próprio. A opção de espera existe no <code>orca.yaml</code> como <code>setupAgentStartupPolicy: wait-for-setup</code>, e <em>“a local wait setting still takes precedence”</em>.<a class="cite" href="#f1">[1]</a> Ela importa: o padrão é <code>start-immediately</code>, e o worker poderia procurar o <code>venv/</code> antes de ele existir.</p></details></li>
+
+  <li><strong>Confira pela CLI</strong> que o Orca gravou o que você colou e anote o id do repositório:
+    <pre><code>orca-ide repo list --json</code></pre>
+    <details><summary>Resposta</summary>
+    <div class="table-wrap"><table>
+      <tr><th>Campo</th><th>Esperado</th><th>Significado</th></tr>
+      <tr><td><code>id</code></td><td><code>e6475a24-36c8-4b44-82a9-199ad413b3f0</code></td><td>Vai no <code>--repo id:…</code> do passo 4</td></tr>
+      <tr><td><code>hookSettings.scripts.setup</code></td><td>começa com <code>cd "$ORCA_WORKTREE_PATH"</code></td><td>O hook local foi salvo. Se vier <code>""</code>, o texto não foi gravado</td></tr>
+      <tr><td><code>hookSettings.setupRunPolicy</code></td><td><code>run-by-default</code></td><td>Setup automático em worktree nova</td></tr>
+      <tr><td><code>hookSettings.setupAgentStartupPolicy</code></td><td><code>wait-for-setup</code></td><td>O agente só começa depois do setup. Em 13/12 estava <code>start-immediately</code></td></tr>
+    </table></div>
+    <p>Campos e id conferidos em 13/12 (Orca 1.4.309). Atenção: rode este comando num terminal <strong>do Orca</strong>. Desde novembro, o Orca trata o WSL como um servidor pareado (“Ubuntu-24.04 (WSL)”). Num shell do WSL fora do Orca, o <code>orca-ide</code> fala com o Orca do Windows, e o <code>repo list</code> volta vazio.</p></details></li>
+
+  <li><strong>Inicie o worker</strong> numa worktree nova, com a spec pronta em <a href="../lab/0007/SPEC-worker.md"><code>lab/0007/SPEC-worker.md</code></a>:
+    <pre><code>orca-ide orchestration worker-start --environment local \
+  --spec-file /home/skinner/projeto/Learning/Orca/lab/0007/SPEC-worker.md \
+  --task-title "lab 0007: suite na worktree nova" \
+  --worktree new-top-level --repo id:e6475a24-36c8-4b44-82a9-199ad413b3f0 --name lab-0007-setup \
+  --agent claude --model sonnet --setup run --json</code></pre>
+    <p>Depois, <strong>não toque nas abas novas</strong>. Espere a resposta neste terminal:</p>
+    <pre><code>orca-ide orchestration check --wait --types worker_done,escalation --json</code></pre>
+    <details><summary>Resposta (abra depois do worker_done)</summary>
+    <p>O recibo do <code>worker-start</code> traz o <code>dispatchId</code> (começa com <code>ctx_</code>), a Run criada (com <code>--spec</code> e nenhuma Run vinculada, o Orca cria uma<a class="cite" href="#f5">[5]</a>) e o caminho da worktree. Na IDE, aparece uma worktree <code>lab-0007-setup</code> com uma aba <strong>Setup</strong> e, depois dela, a aba do Claude. O <code>worker_done</code> esperado:</p>
+    <pre><code>PYTEST: 192 passed, 3 subtests passed in ~1s
+GIT STATUS: limpo
+PERMISSOES: settings.local.json presente</code></pre>
+    <p>Se vier <code>ConfigurationError</code>, o bloco 2 do setup não rodou. Se vier <code>venv</code> ausente, o setup falhou: a aba Setup fica aberta quando falha.<a class="cite" href="#f5">[5]</a> Leia a última linha dela. Se o erro falar de <code>.cmd</code>, o Orca rodou o setup do lado do Windows, e não no WSL. Seria um achado importante: cole aqui.</p></details></li>
+
+  <li><strong>Veja como ele rodou.</strong> Com o <code>dispatchId</code> do recibo:
+    <pre><code>orca-ide orchestration worker-show --dispatch &lt;dispatchId&gt; --full --json</code></pre>
+    <details><summary>Resposta</summary>
+    <div class="table-wrap"><table>
+      <tr><th>Campo (conferido em 13/12)</th><th>Esperado</th><th>O que prova</th></tr>
+      <tr><td><code>worker.startOptions.launch.effective.model</code></td><td><code>sonnet</code></td><td>O modelo pedido foi o usado (como na 0002). Sem <code>--full</code>, esse campo não aparece</td></tr>
+      <tr><td><code>observation.agentWait</code></td><td><code>null</code></td><td>O Orca olhou e o worker não estava parado num prompt. Campo <em>ausente</em> não prova nada<a class="cite" href="#f5">[5]</a></td></tr>
+      <tr><td><code>autoReleaseAt</code></td><td>uns 2 minutos após o <code>worker_done</code></td><td>Novo na 1.4.309: o Orca libera o terminal sozinho<a class="cite" href="#f5">[5]</a></td></tr>
+    </table></div>
+    <p>Vale nota: o worker numa worktree nova pode vir com <code>keepOpenByDefault</code>. Nesse caso ele não se libera sozinho, e o passo 7 resolve.</p></details></li>
+
+  <li><strong>Audite o seu checkout principal</strong>:
+    <pre><code>cd ~/projeto/Indices_Financeiros && git status --short && git worktree list</code></pre>
+    <details><summary>Resposta</summary>
+    <p><code>git status</code> igual ao de antes: o worker nunca esteve no seu checkout. <code>git worktree list</code> mostra uma linha a mais, a <code>lab-0007-setup</code>, numa branch criada a partir da <code>master</code>. Compare com a previsão (c).</p></details></li>
+
+  <li><strong>Limpe.</strong>
+    <pre><code>orca-ide orchestration worker-release --dispatch &lt;dispatchId&gt; --json
+orca-ide worktree rm --worktree name:lab-0007-setup --delete-branch --json</code></pre>
+    <details><summary>Resposta</summary>
+    <p>O <code>worker-release</code> pode responder <code>already_released</code> se a liberação automática chegou antes. Isso não é erro.<a class="cite" href="#f5">[5]</a> Mudança desde outubro: <code>worktree rm</code> agora <strong>mantém</strong> a branch local, a não ser que você passe <code>--delete-branch</code>. Mesmo assim, ele só apaga a branch se provar que ela está integrada à base.<a class="cite" href="#f6">[6]</a> Como o worker não commitou nada, a prova passa. Confira em <code>result.branchDeleted</code>.</p></details></li>
+</ol>
+
+<h2>5. A decisão que fica para você</h2>
+<p>Com o setup pronto, falta escolher o modo dos workers do time. A minha recomendação para o Indices_Financeiros: <strong>Auto</strong>, com as regras do setup. O desenvolvedor precisa editar arquivos e rodar testes sem parar, e Manual travaria cada edição. Já o Yolo deixa tudo liberado, menos o que o <code>deny</code> bloqueia. Mas a decisão é sua. Responda ao professor com o modo que você anotou no passo 1 e o que escolhe para o time.</p>
+
+<p class="note"><span class="tag-new">1.4.314</span> <strong>Recurso novo que muda esta decisão.</strong> Quando um worker para num pedido de permissão, o coordenador recebe uma <code>escalation</code> com o id do pedido e pode responder no seu lugar:</p>
+<ul>
+  <li><code>orca orchestration deny --dispatch &lt;id&gt; --prompt &lt;approval_id&gt; --reason '…'</code> recusa uma vez. O worker continua, sabendo o motivo.</li>
+  <li><code>orca orchestration approve …</code> aprova uma vez, mas <em>“Refused unless the user turned on Let coordinators approve worker permission prompts in Orca's settings on the machine running the worker.”</em> Você continua vendo <strong>Allow</strong> e <strong>Deny</strong> na aba, e vale a primeira resposta. Um pedido que o agente só deixa um humano aprovar fica com você.</li>
+</ul>
+<p class="note">Isso abre um meio-termo que não existia em 13/12: workers em <strong>Manual</strong> ou <strong>Auto</strong>, com o Opus coordenador decidindo os pedidos de rotina, em vez de você clicar em cada um. A aprovação é sempre “uma vez”, nunca uma regra permanente. Não testei esse fluxo. Se quiser, ele é o próximo experimento da prática.<a class="cite" href="#f7">[7]</a></p>
+
+<h2>6. Retrieval</h2>
+<p>Antes do quiz, explique em voz alta: <em>por que um worker numa worktree nova não acha o <code>venv/</code>, e por que isso é a mesma causa de ele não herdar as suas permissões?</em></p>
+
+<div class="quiz" data-quiz="q7"></div>
+<script type="application/json" id="q7">[
+ {"q": "Por que uma worktree nova do Indices_Financeiros nasce sem <code>venv/</code>?",
+  "options": ["O venv está no .gitignore e não vem no checkout", "O Orca apaga as pastas grandes ao criar a worktree", "O venv só existe na branch master do repositório", "O WSL não deixa duas worktrees usarem o Python"],
+  "answer": 0,
+  "why": "Uma worktree recebe só arquivos rastreados. venv/, .env e .claude/settings.local.json são ignorados."},
+ {"q": "Por que o setup grava um <code>.env</code> fictício em vez de copiar o real?",
+  "options": ["Os testes só exigem que as variáveis existam", "O Orca proíbe copiar arquivos entre as pastas", "O .env real só funciona no lado do Windows", "O pytest lê as variáveis só do arquivo .env.example"],
+  "answer": 0,
+  "why": "Com valores fictícios passam os 192 testes, e nenhum worker recebe a senha do Oracle."},
+ {"q": "O Orca está em Yolo. O worker tenta <code>git push origin HEAD</code>. O que acontece?",
+  "options": ["O deny do setup bloqueia, mesmo nesse modo", "O push passa, porque o Yolo ignora as regras", "O Orca pergunta a você antes de deixar seguir", "O push passa, porque o allow vem antes do deny"],
+  "answer": 0,
+  "why": "“Deny rules block in every mode, including bypassPermissions.” Já o allow não tem efeito nesse modo."},
+ {"q": "Por que pôr as permissões num <code>settings.local.json</code> criado pelo setup?",
+  "options": ["Fora do git, o allow vale sem pedir confiança", "O Claude Code só lê arquivos com nome local", "O Orca copia esse arquivo para todo worker", "Esse arquivo tem prioridade sobre o modo Yolo"],
+  "answer": 0,
+  "why": "“Its allow rules don't wait for trust while the file stays untracked.” Num arquivo commitado, o allow esperaria a confiança na pasta."},
+ {"q": "Por que usar hook local agora, e não um <code>orca.yaml</code>?",
+  "options": ["O orca.yaml só vale depois de entrar na master", "O orca.yaml não aceita scripts de várias linhas", "O hook local roda mais rápido que o do orca.yaml", "O Orca ignora o orca.yaml em repositórios no WSL"],
+  "answer": 0,
+  "why": "O setup é lido da revisão da worktree nova. Um orca.yaml só numa branch não chega às worktrees baseadas na master."},
+ {"q": "Lição 0002: um worker em <code>--worktree current</code> herda as suas permissões locais?",
+  "options": ["Sim, roda no checkout que tem o seu arquivo", "Não, o Orca cria uma cópia limpa da pasta", "Não, workers ignoram as regras do projeto todo", "Sim, mas só as regras do tipo deny e ask"],
+  "answer": 0,
+  "why": "current é o seu checkout principal, onde está o settings.local.json com git push * liberado."},
+ {"q": "<code>worker-show</code> não traz o campo <code>observation.agentWait</code>. O que isso prova?",
+  "options": ["Nada; o Orca pode não ter conseguido olhar", "Que o worker não está parado em nenhum prompt", "Que o worker terminou e já foi liberado", "Que o modo de permissão do agente é o Yolo"],
+  "answer": 0,
+  "why": "null significa que o Orca olhou e não achou espera. Campo ausente significa que ele nunca olhou."}
+]</script>
+
+<div class="source">
+  <h2>Fonte primária desta lição</h2>
+  <p><a href="https://orca.dev/docs/model/orca-yaml">orca.yaml, nas docs do Orca</a>: setup, archive, de onde vem cada script e a política de espera. Depois, <a href="https://code.claude.com/docs/en/permission-modes">Permission modes, nas docs do Claude Code</a>, para entender o modo Auto antes da decisão da seção 5. Consulta rápida: <a href="../reference/worktree-pronta.html">referência da worktree pronta</a>. Comandos da CLI: <a href="../reference/cli-orca.html">referência da CLI</a>.</p>
+</div>
+
+<div class="ask">
+  <h2>Ficou alguma dúvida?</h2>
+  <p>Pergunte ao seu professor (o agente). Por exemplo: “quando vale transformar o hook em <code>orca.yaml</code>?”, “o validador precisa de outras permissões?” ou “e se eu quiser rodar o <code>flake8</code> também?”. Cole aqui o <code>worker_done</code>, o modo do passo 1 e qualquer saída diferente da resposta.</p>
+</div>
+
+<ol class="note" style="font-size:.85rem">
+  <li id="f1"><a href="https://orca.dev/docs/model/orca-yaml">Orca docs: orca.yaml</a>, seções sobre setup, archive e a escolha da origem do comando (lido em 2026-12-13).</li>
+  <li id="f2"><a href="https://code.claude.com/docs/en/settings">Claude Code docs: Settings</a>: escopos (<code>settings.json</code> × <code>settings.local.json</code>), “Lists merge instead of overriding” e a regra de confiança para arquivos fora do git.</li>
+  <li id="f3"><a href="https://code.claude.com/docs/en/permission-modes">Claude Code docs: Permission modes</a>: “Deny rules block in every mode, including bypassPermissions”; regras estreitas continuam valendo no modo auto.</li>
+  <li id="f4"><a href="https://orca.dev/docs/agents/supported">Orca docs: Supported agents</a> e <a href="https://orca.dev/docs/settings">Settings</a>: Agent Permissions (Manual, Auto, Yolo) e o aviso sobre sandbox.</li>
+  <li id="f5"><code>orca-ide orchestration worker-start|worker-show|worker-release --help</code> (1.4.309), seções <em>Notes</em>.</li>
+  <li id="f6"><code>orca-ide worktree rm --help</code> (1.4.309), seção <em>Notes</em>.</li>
+  <li id="f7"><code>orca orchestration approve --help</code> e <code>deny --help</code> (1.4.314, conferidos em 2026-12-19).</li>
+</ol>
+
+<nav class="lesson-nav" data-course="0007" data-root="../"></nav>
+
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/course.js"></script>
+</body>
+</html>

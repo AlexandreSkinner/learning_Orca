@@ -1,0 +1,7 @@
+Run run_761be6429a40
+  ticket 41 -> task_6725609a7e2c (deps [])
+Onda: task_6725609a7e2c
+  task_6725609a7e2c -> ctx_febc18101e78 (Orca wakes you when workers report; end your turn when you're done.)
+PARADA PARA O HUMANO: chegou 'question' (mensagem msg_af91d87450fb, Dispatch ctx_febc18101e78): um script não sabe responder. Leia com: /home/skinner/.orca/cli/bin/orca orchestration inbox --terminal run:run_761be6429a40 --limit 20 --full --json
+Recibos em /tmp/tmp.hb680bbkZE
+FIM exit=2

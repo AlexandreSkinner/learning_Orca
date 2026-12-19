@@ -1,0 +1,7 @@
+Run run_42e490bd7a7d
+  ticket 11 -> task_cb05f3ce0885 (deps [])
+Onda: task_cb05f3ce0885
+  task_cb05f3ce0885 -> ctx_6bc277a79e47 (Orca wakes you when workers report; end your turn when you're done.)
+PARADA PARA O HUMANO: Dispatch ctx_6bc277a79e47 terminou com outcome=failed
+Recibos em /tmp/tmp.d9BEIfUIM2
+FIM exit=2

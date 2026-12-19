@@ -1,0 +1,161 @@
+{
+  "id": "05077c4c-9b8b-4663-9381-2fc44b7a2c7c",
+  "ok": true,
+  "result": {
+    "worktrees": [
+      {
+        "workspaceKind": "git",
+        "worktreeId": "e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros",
+        "repoId": "e6475a24-36c8-4b44-82a9-199ad413b3f0",
+        "hostId": "local",
+        "identity": {
+          "key": "wt2:local:0c11fa30-d63f-45ae-80cd-08aee0c2f400",
+          "executionHostId": "local",
+          "instanceId": "0c11fa30-d63f-45ae-80cd-08aee0c2f400"
+        },
+        "terminalPlatform": "linux",
+        "repo": "Indices_Financeiros",
+        "path": "/home/skinner/projeto/Indices_Financeiros",
+        "branch": "refs/heads/master",
+        "isArchived": false,
+        "isMainWorktree": true,
+        "hasHostSidebarActivity": true,
+        "defaultBranch": true,
+        "worktreeInstanceId": "0c11fa30-d63f-45ae-80cd-08aee0c2f400",
+        "parentWorktreeId": null,
+        "childWorktreeIds": [],
+        "workspaceLineage": null,
+        "displayName": "master",
+        "workspaceStatus": "in-progress",
+        "sortOrder": 1796505324777,
+        "lastActivityAt": 1797201906761,
+        "linkedIssue": null,
+        "linkedPR": null,
+        "linkedLinearIssue": null,
+        "linkedGitLabMR": null,
+        "linkedGitLabIssue": null,
+        "linkedItems": [],
+        "comment": "",
+        "isPinned": false,
+        "isActive": false,
+        "unread": false,
+        "liveTerminalCount": 1,
+        "hasAttachedPty": true,
+        "unverifiableTerminalCount": 0,
+        "lastOutputAt": 1797207747069,
+        "preview": "In'/home/skinner/.local/bin/claude' --plugin-dir '/home/skinner/.orca/claude-agent-view/bb032459e3711d14c49d/orca-agent-view'\nBB",
+        "status": "active",
+        "agents": [
+          {
+            "paneKey": "6f54a936-28fe-4382-aad7-eba3b6d98176:cb47cf88-b063-4882-a9de-2fc532b04cb8",
+            "address": "term_684c20a5-240d-4119-a4b6-7ea90a2fe354",
+            "orcaSessionId": "ddbcf883-8943-44f7-84f5-45f6109d4308",
+            "parentPaneKey": null,
+            "state": "done",
+            "agentType": "claude",
+            "prompt": "são 19:54 do domingão vamos ficar por aqui, amanhã continuamos",
+            "taskTitle": null,
+            "displayName": null,
+            "conversationName": "Code review da issue #42",
+            "lastAssistantMessage": "Combinado, até amanhã!\n\nHoje a revisão da #42 foi concluída e as correções entraram na `master`. A versão 1.2.0 está publicada em `C:\\TM_EXECUTAVEL` e o `--dry-run` dela funcionou. O repositório ficou limpo, só com a `master`.\n\nDeixei registrado na memória do projeto o que falta, para retomarmos amanhã:\n1. Rodar o `--all` sem `--dry-run`, para gravar nov e dez/26. Esse comando grava no banco, então fica com você.\n2. Conferir se os dois meses do IPCA também faltam na produção.\n3. Registrar a tarefa no Agendador.\n4. Opcional: aplicar os dois ajustes na planilha de conferência.\n\nBom descanso!",
+            "toolName": "Bash",
+            "toolInput": "cd /home/skinner/.claude/projects/-home-skinner-projeto-Indices-Financeiros/memory/ && printf '%s\\n' '- [Pendências pós-release 1.2.0](pendencias-pos-release-1-",
+            "interrupted": false,
+            "mainAgent": {
+              "state": "done",
+              "stateStartedAt": 1797202534193
+            },
+            "stateStartedAt": 1797202534194,
+            "updatedAt": 1797205578684,
+            "hasLivePty": true,
+            "programStatus": {
+              "state": "done",
+              "observedAt": 1797202534231
+            }
+          }
+        ],
+        "sidebarStatus": "active",
+        "terminalVerdict": "live",
+        "environment": {
+          "id": "wsl:ubuntu-24.04",
+          "name": "Ubuntu-24.04 (WSL)"
+        },
+        "parent": null,
+        "address": {
+          "environment": "wsl:ubuntu-24.04",
+          "worktree": "identity:wt2:local:0c11fa30-d63f-45ae-80cd-08aee0c2f400",
+          "line": "--environment wsl:ubuntu-24.04 --worktree identity:wt2:local:0c11fa30-d63f-45ae-80cd-08aee0c2f400"
+        }
+      },
+      {
+        "workspaceKind": "git",
+        "worktreeId": "37d69f51-0dd0-41bd-a4e9-74c8c9fad773::/home/skinner/projeto/Nota_Fiscal",
+        "repoId": "37d69f51-0dd0-41bd-a4e9-74c8c9fad773",
+        "hostId": "local",
+        "identity": {
+          "key": "wt2:local:b6317b0d-0a8a-4f86-bedd-19963091bb9e",
+          "executionHostId": "local",
+          "instanceId": "b6317b0d-0a8a-4f86-bedd-19963091bb9e"
+        },
+        "terminalPlatform": "linux",
+        "repo": "Nota_Fiscal",
+        "path": "/home/skinner/projeto/Nota_Fiscal",
+        "branch": "refs/heads/master",
+        "isArchived": false,
+        "isMainWorktree": true,
+        "hasHostSidebarActivity": false,
+        "defaultBranch": true,
+        "worktreeInstanceId": "b6317b0d-0a8a-4f86-bedd-19963091bb9e",
+        "parentWorktreeId": null,
+        "childWorktreeIds": [],
+        "workspaceLineage": null,
+        "displayName": "master",
+        "workspaceStatus": "in-progress",
+        "sortOrder": 1793147515526,
+        "manualOrder": 1796423591105,
+        "lastActivityAt": 1793150521180,
+        "linkedIssue": null,
+        "linkedPR": null,
+        "linkedLinearIssue": null,
+        "linkedGitLabMR": null,
+        "linkedGitLabIssue": null,
+        "linkedItems": [],
+        "comment": "",
+        "isPinned": false,
+        "isActive": false,
+        "unread": false,
+        "liveTerminalCount": 0,
+        "hasAttachedPty": false,
+        "unverifiableTerminalCount": 0,
+        "lastOutputAt": null,
+        "preview": "",
+        "status": "inactive",
+        "agents": [],
+        "sidebarStatus": "inactive",
+        "terminalVerdict": "none",
+        "environment": {
+          "id": "wsl:ubuntu-24.04",
+          "name": "Ubuntu-24.04 (WSL)"
+        },
+        "parent": null,
+        "address": {
+          "environment": "wsl:ubuntu-24.04",
+          "worktree": "identity:wt2:local:b6317b0d-0a8a-4f86-bedd-19963091bb9e",
+          "line": "--environment wsl:ubuntu-24.04 --worktree identity:wt2:local:b6317b0d-0a8a-4f86-bedd-19963091bb9e"
+        }
+      }
+    ],
+    "hostScope": {
+      "hostIds": [
+        "local"
+      ],
+      "omittedHostIds": []
+    },
+    "totalCount": 2,
+    "truncated": false,
+    "installationId": "1f5a9e9a-6c9b-48d7-a712-4dc3c0075e42"
+  },
+  "_meta": {
+    "runtimeId": "472be375-ad68-4d68-9782-f33a4f380d43"
+  }
+}

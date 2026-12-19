@@ -1,0 +1,1 @@
+{"ok":true,"result":{"workers":[{"dispatchId":"ctx_b2bb1d9ad721","taskId":"task_d220539733ac","state":"succeeded","liveness":"exited","terminal":"term_51244cba-c3fe-4dd0-8178-083f848bf474","terminalState":"released","workspace":"e6475a24-36c8-4b44-82a9-199ad413b3f0::/home/skinner/projeto/Indices_Financeiros","host":"local"}],"scope":{"run":"run_e63a80dffc3d","source":"flag"}}}

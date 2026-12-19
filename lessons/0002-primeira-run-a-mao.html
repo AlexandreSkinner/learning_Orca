@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primeira Run à Mão</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+
+<header class="lesson">
+  <p class="kicker">Lição 0002 · Laboratório: Indices_Financeiros · revisada para o Orca 1.4.314</p>
+  <h1>Primeira Run à mão: você é o coordenador</h1>
+  <p class="lede">Antes de entregar a coordenação ao Opus, você mesmo digita o ciclo inteiro uma vez: abrir a Run, despachar um worker, esperar, validar, liberar.</p>
+</header>
+
+<p class="note"><strong>No vocabulário do v1.3:</strong> esta lição é o <em>loop manual</em>. Você faz o papel de despachante que o <code>/implement-spec</code> automatiza. No v1.3, o glossário se chama <code>GLOSSARY.md</code>. O laboratório ainda usa <code>CONTEXT.md</code>, por isso o spec abaixo cita esse nome.</p>
+
+<p class="note"><strong>Revisada em 2026-12-19 (Orca 1.4.314).</strong> Três mudanças desde a primeira execução, marcadas com <span class="tag-new">1.4.314</span>: o <code>check</code> já marca o lote como tratado e o <code>--ack</code> virou opcional; o <code>worker-release</code> não guarda mais um arquivo da saída; um worker aceito é liberado sozinho uns 2 minutos depois.<a class="cite" href="#f2">[2]</a><a class="cite" href="#f3">[3]</a></p>
+
+<div class="win">
+  <strong>Ganho desta lição:</strong> você conduz uma Dispatch do início ao fim, confere qual modelo de fato rodou e termina com zero terminais pendentes.
+</div>
+
+<h2>1. Teoria: a vida de uma Dispatch</h2>
+
+<p>Na lição 0001 você viu que uma Dispatch é <em>uma tentativa autoritativa</em> de uma Task. Agora veja o que acontece com ela:</p>
+
+<figure>
+<svg viewBox="0 0 640 170" role="img" aria-label="Ciclo de vida de uma Dispatch">
+  <rect class="svg-accent" x="10" y="20" width="110" height="44" rx="6"/>
+  <text class="svg-text" x="65" y="40" text-anchor="middle">worker-start</text>
+  <text class="svg-small" x="65" y="56" text-anchor="middle">coordenador</text>
+
+  <rect class="svg-box" x="150" y="20" width="120" height="44" rx="6"/>
+  <text class="svg-text" x="210" y="40" text-anchor="middle">trabalhando</text>
+  <text class="svg-small" x="210" y="56" text-anchor="middle">heartbeat · ask</text>
+
+  <rect class="svg-box" x="300" y="20" width="110" height="44" rx="6"/>
+  <text class="svg-text" x="355" y="40" text-anchor="middle">worker_done</text>
+  <text class="svg-small" x="355" y="56" text-anchor="middle">worker, 1 vez</text>
+
+  <rect class="svg-box" x="440" y="20" width="90" height="44" rx="6"/>
+  <text class="svg-text" x="485" y="40" text-anchor="middle">settled</text>
+  <text class="svg-small" x="485" y="56" text-anchor="middle">automático</text>
+
+  <rect class="svg-accent" x="555" y="20" width="80" height="44" rx="6"/>
+  <text class="svg-text" x="595" y="40" text-anchor="middle">release</text>
+  <text class="svg-small" x="595" y="56" text-anchor="middle">coordenador</text>
+
+  <path class="svg-line" d="M120 42 H150 M270 42 H300 M410 42 H440 M530 42 H555"/>
+
+  <rect class="svg-box" x="250" y="105" width="210" height="44" rx="6"/>
+  <text class="svg-text" x="355" y="125" text-anchor="middle">check --wait → Delivery</text>
+  <text class="svg-small" x="355" y="141" text-anchor="middle">lote FIFO, marcado como tratado</text>
+  <path class="svg-line-accent" d="M355 64 V105"/>
+</svg>
+<figcaption>As caixas destacadas são ações suas, o coordenador. O <code>worker_done</code> chega a você como parte de uma <em>Delivery</em>.</figcaption>
+</figure>
+
+<p>Três detalhes que costumam pegar quem está começando:</p>
+<ul>
+  <li><strong>A Run fica presa ao terminal onde você a criou.</strong> Depois do <code>run-create</code>, o <code>check</code> e o <code>worker-list</code> passam a usar essa Run por padrão. Rode todos os comandos de coordenador <em>no mesmo terminal</em>.<a class="cite" href="#f1">[1]</a></li>
+  <li><strong>Cada <code>check</code> consome um lote.</strong> <span class="tag-new">1.4.314</span> O <code>check</code> devolve o lote mais antigo e já o marca como tratado: <em>“A consuming check marks the batch it returns as handled, so the next check returns newer mail; no --ack is needed.”</em> O <code>--ack</code> só existe para lotes de um Orca antigo. Se perder a resposta, repita com o <code>--retry-request</code> que ela imprimiu. Para reler o que já foi consumido: <code>inbox --terminal run:&lt;run_id&gt;</code>. Só olhar, sem consumir: <code>check --peek</code>.<a class="cite" href="#f2">[2]</a></li>
+  <li><strong>Liberar não é cancelar.</strong> O <code>worker-release</code> é a limpeza depois do settlement. <span class="tag-new">1.4.314</span> Ele não guarda mais um arquivo próprio da saída: depois do release, o <code>worker-read</code> lê a transcrição do próprio worker <em>enquanto ela existir</em>. E, depois de um <code>worker_done</code> aceito, o Orca já agenda o release sozinho, uns 2 minutos depois (<code>autoReleaseAt</code>). Chame o release só para liberar antes. Workers em worktree nova vêm com <code>keptOpen: true</code>; esses só saem com o release. O recibo ainda mostra <code>archive: {source: "transcript", status: "captured"}</code>, que aponta para a transcrição do agente e não para uma cópia à parte (visto em 2026-12-19).<a class="cite" href="#f3">[3]</a></li>
+</ul>
+
+<h2>2. Prática: a Run mínima (≈10 minutos)</h2>
+
+<p>No Orca, abra um <strong>terminal novo</strong> na worktree do <code>Indices_Financeiros</code>. Esse terminal é o seu posto de coordenador. A tarefa do worker é só de leitura, então a sua branch <code>feature/ambiente-multishopping</code> não muda.</p>
+
+<p class="note"><span class="tag-new">1.4.314</span> Num terminal <strong>do Orca</strong> no WSL, <code>orca-ide</code> e <code>orca</code> apontam para a CLI nativa do Linux (<code>~/.orca/cli/bin/</code>), que fala com o runtime do WSL. Fora do Orca, o <code>~/.local/bin/orca-ide</code> encaminha para o Orca do Windows. Rode os comandos desta lição num terminal do Orca. Detalhes na <a href="0003-cli-do-orca.html">lição 0003</a>.</p>
+
+<h3>Passo 1: o runtime está de pé?</h3>
+<pre><code>orca-ide status --json</code></pre>
+<p>Procure <code>runtime.state</code>: precisa ser <code>ready</code>.</p>
+
+<h3>Passo 2: abrir a Run</h3>
+<pre><code>orca-ide orchestration run-create --environment local --objective "Lab 0002: primeira Run mínima" --json</code></pre>
+<p class="note"><span class="tag-new">1.4.314</span> O guia pede <code>--environment local</code> no <code>run-create</code>, no <code>worker-start</code>, no <code>task-*</code> e no <code>worker-list</code>, para que todos falem com o mesmo Orca.<a class="cite" href="#f4">[4]</a></p>
+<p>Anote o <strong>id da Run</strong>.</p>
+
+<h3>Passo 3: despachar um worker Haiku</h3>
+<p>Repare que o spec segue o contrato da Task: alvo, mudança, restrições, posse e aceite observável.<a class="cite" href="#f4">[4]</a></p>
+<pre><code>orca-ide orchestration worker-start --environment local \
+  --spec "Target: CONTEXT.md e docs/adr/ deste repositório. Change: nenhuma alteração; apenas ler. Constraints: não edite nem crie arquivos e não rode comandos git. Ownership: somente leitura. Observable acceptance: worker_done com --outcome succeeded cujo corpo tenha 3 frases citando 2 termos do glossário do CONTEXT.md e o título do ADR 0001." \
+  --task-title "Lab 0002: ler o domínio" \
+  --worktree current --agent claude --model haiku --json</code></pre>
+<p>No recibo, anote o <strong>dispatch id</strong> e compare <code>launch.requested</code> com <code>launch.effective</code>. Só o <em>effective</em> prova qual modelo rodou.<a class="cite" href="#f5">[5]</a> Uma aba nova deve aparecer no Orca: é o worker recebendo o <em>preamble</em> com os ids dele.</p>
+
+<div class="note">
+  <strong>Se o worker parar:</strong> olhe a aba dele. O Claude Code pode estar pedindo permissão para rodar o comando que envia o <code>worker_done</code>. O <code>worker-show --dispatch &lt;id&gt; --json</code> indica isso em <code>observation.agentWait</code>: um worker esperando por um humano está saudável, não falhou.<a class="cite" href="#f6">[6]</a> Aprove o pedido e siga.
+</div>
+
+<h3>Passo 4: esperar como coordenador</h3>
+<pre><code>orca-ide orchestration check --wait --types "worker_done,escalation,question" --timeout-ms 600000 --json</code></pre>
+<p>Se o tempo acabar sem nada chegar, é um <em>checkpoint</em>: rode o mesmo comando de novo. Quando a Delivery chegar, leia o <code>worker_done</code>. Ela já foi marcada como tratada: o próximo <code>check</code> traz só mensagens mais novas.</p>
+
+<h3>Passo 5: validar antes de aceitar</h3>
+<p>Você é o validador desta Run. Abra o <code>CONTEXT.md</code> e o <code>docs/adr/0001-…</code>. Os dois termos citados existem no glossário? O título do ADR está certo? O <code>--outcome</code> veio explícito? Um <code>worker_done</code> sem prova é só uma alegação.</p>
+
+<h3>Passo 6: decidir o destino do terminal</h3>
+<pre><code>orca-ide orchestration worker-release --dispatch &lt;dispatch_id&gt; --json
+orca-ide orchestration worker-list --environment local --run &lt;run_id&gt; --terminal-state reclaimable --json</code></pre>
+<div class="note">
+  <strong>Visto na primeira execução (2026-10-23):</strong> o <code>worker-release</code> pode responder <code>state: "retained"</code> com <code>reason: "user_takeover"</code>. Isso quer dizer que o Orca considerou que um humano assumiu o terminal do worker e, por isso, não o fecha. Também não gera arquivo da saída (<code>archive: null</code>). Não é erro: o terminal conta como <em>retido</em>, sai da lista <code>reclaimable</code>, e fechar a aba fica com você. Para workers AFK, evite mexer na aba deles.
+</div>
+<p>O último comando precisa voltar <strong>vazio</strong>, ou só com workers que tenham <code>autoReleaseAt</code> marcado. Essa é a condição para encerrar o turno de coordenador. O <code>worker-release</code> pode responder <code>already_released</code> se a liberação automática chegou antes. Isso não é erro.<a class="cite" href="#f3">[3]</a></p>
+
+<h3>Bônus: a saída sobrevive</h3>
+<pre><code>orca-ide orchestration worker-read --dispatch &lt;dispatch_id&gt; --limit 50 --json</code></pre>
+
+<div class="win">
+  <strong>Feche o ciclo de feedback:</strong> cole aqui no chat os recibos do passo 3 (<code>launch</code>), do passo 4 (o <code>worker_done</code>) e do <code>worker-list</code> final. Eu confiro com você o que cada campo prova.
+</div>
+
+<h2>3. Retrieval: sem olhar para cima</h2>
+<p>As perguntas misturam esta lição com a anterior, de propósito.</p>
+
+<div class="quiz" data-quiz="q2"></div>
+<script type="application/json" id="q2">[
+ {
+  "q": "Você pediu --model haiku. O que prova que o Haiku rodou?",
+  "options": [
+   "O campo launch.effective dentro do recibo",
+   "O campo launch.requested dentro do recibo",
+   "O nome que aparece na aba",
+   "O spec que você mesmo escreveu"
+  ],
+  "answer": 0,
+  "why": "<code>requested</code> é só o que você pediu. Nunca afirme qual modelo rodou com base nos argumentos da requisição."
+ },
+ {
+  "q": "Você rodou check, leu o worker_done e rodou check de novo. O que vem?",
+  "options": [
+   "Só mensagens mais novas que aquele lote",
+   "O mesmo lote, até você dar o --ack",
+   "Nada, porque a Run foi encerrada sozinha",
+   "Todas as mensagens da Run desde o início"
+  ],
+  "answer": 0,
+  "why": "Na 1.4.314, o check que devolve o lote já o marca como tratado; o <code>--ack</code> é só para Orca antigo. Para reler o que já foi consumido, use <code>inbox --terminal run:&lt;run_id&gt;</code>."
+ },
+ {
+  "q": "Depois do worker-release, a saída do worker ainda pode ser lida?",
+  "options": [
+   "Sim, enquanto a transcrição do worker existir",
+   "Não, o terminal fechado apaga tudo na hora",
+   "Só se você rodar worker-keep-open antes dele",
+   "Só abrindo de novo o histórico da aba dele"
+  ],
+  "answer": 0,
+  "why": "Na 1.4.314, o worker-read lê a transcrição ou o histórico do próprio worker enquanto existirem; o release não guarda mais um arquivo próprio."
+ },
+ {
+  "q": "O worker-start terminou com código de saída 1. Próximo passo?",
+  "options": [
+   "Ler failedStage e residualResources do recibo",
+   "Rodar o mesmo worker-start de novo",
+   "Fechar a aba com terminal close",
+   "Criar outra Run e tentar lá"
+  ],
+  "answer": 0,
+  "why": "O guia é explícito: não relance. O recibo diz em que etapa falhou e quais recursos sobraram, e a recuperação parte daí."
+ },
+ {
+  "q": "Lição 0001: o ticket 03 está “Blocked by: 01”. Como fica no Orca?",
+  "options": [
+   "Task 03 com --deps no 01",
+   "Gate no 03 aguardando sua decisão",
+   "Uma Run separada para cada uma",
+   "worker-start do 03 usando --terminal reaproveitado"
+  ],
+  "answer": 0,
+  "why": "Dependência real vira <code>--deps</code>. Gate é para decisões do coordenador e Run é a feature inteira."
+ },
+ {
+  "q": "Lição 0001: o validador achou um problema. Quem edita o código?",
+  "options": [
+   "O desenvolvedor, numa nova Dispatch dele",
+   "O coordenador, que já tem contexto",
+   "O validador, que encontrou o problema",
+   "Ninguém; basta registrar na própria issue"
+  ],
+  "answer": 0,
+  "why": "Um <code>worker_done</code> de revisão só autoriza sintetizar os achados. A correção volta para o dono do código."
+ }
+]</script>
+
+<section class="source">
+  <h2>Fonte primária desta lição</h2>
+  <p>O <code>--help</code> de cada verbo, que tem as notas mais precisas sobre vínculo de Run, Delivery e release:</p>
+  <pre><code>orca-ide orchestration check --help
+orca-ide orchestration worker-release --help
+orca-ide orchestration worker-show --help</code></pre>
+  <p>Mais o guia do binário (<code>orca-ide skills get orchestration</code>), seções “Canonical supervised loop” e “Completion accounting”. Consulta rápida: <a href="../reference/mapa-pocock-orca.html">mapa Pocock ↔ Orca</a>.</p>
+</section>
+
+<section class="ask">
+  <h2>Ficou alguma dúvida?</h2>
+  <p>Se algum recibo vier diferente do esperado, cole aqui do jeito que veio, mesmo que pareça erro. Ler recibos estranhos é metade da habilidade de coordenar.</p>
+</section>
+
+<ol class="note" style="font-size:.8rem">
+  <li id="f1"><code>worker-list --help</code>: “scoped to the Run bound to the calling terminal”. <code>run-create</code>: “Create and bind”.</li>
+  <li id="f2"><code>orca orchestration check --help</code> (1.4.314), seção <em>Notes</em>. A primeira versão desta lição seguia o guia 1.4.237, em que a Delivery se repetia até o <code>--ack</code>.</li>
+  <li id="f3"><code>orca orchestration worker-release --help</code> (1.4.314): “worker-read afterwards reads the worker's own transcript or chat history while it still exists” e <code>autoReleaseAt</code>.</li>
+  <li id="f4">Guia do binário (1.4.314), seções <em>Recipe</em> (<code>--environment local</code>) e <em>Task spec</em>.</li>
+  <li id="f5">Observado nos recibos (2026-10-24 e 2026-12-13): <code>launch.requested</code> × <code>launch.effective</code>. Na 1.4.309+, o campo aparece em <code>worker-show --dispatch &lt;id&gt; --full --json</code>, em <code>worker.startOptions.launch.effective</code>. O guia 1.4.314 não documenta mais esse campo.</li>
+  <li id="f6"><code>worker-show --help</code>: “A waiting worker is healthy, not failed”.</li>
+</ol>
+
+<nav class="lesson-nav" data-course="0002" data-root="../"></nav>
+
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/course.js"></script>
+</body>
+</html>

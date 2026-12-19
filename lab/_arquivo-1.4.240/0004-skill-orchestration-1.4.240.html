@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A skill orchestration</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+
+<header class="lesson">
+  <p class="kicker">Lição 0004 · Antes do ensaio 0005</p>
+  <h1>A skill <code>orchestration</code>: o manual do coordenador, não o motor</h1>
+  <p class="lede">O Orca instalou no seu Claude Code uma skill chamada <code>orchestration</code>. Ela não orquestra nada sozinha. Ela ensina um agente a usar a CLI, que é onde a orquestração acontece de fato. Esta lição separa as duas coisas.</p>
+</header>
+
+<div class="win">
+  <strong>Ganho desta lição:</strong> você explica com as próprias palavras as três camadas (skill → guia → CLI), mostra no seu terminal por que a skill é só um “stub” e diz quem decide o próximo passo em cada um dos três jeitos de orquestrar: o coordenador antigo da CLI, você digitando (lição 0002) e o Opus com a skill (ensaio 0005).
+</div>
+
+<h2>1. Para que serve</h2>
+
+<p>Uma skill do Claude Code é um <code>SKILL.md</code> com um <code>description</code>. O Claude lê os descriptions de todas as skills e carrega uma quando o pedido combina com ela (ou quando você digita <code>/orchestration</code>). A <code>orchestration</code> tem dois trabalhos:</p>
+
+<ol>
+  <li><strong>Roteamento:</strong> decidir se o pedido é orquestração <em>supervisionada</em> ou só um handoff.</li>
+  <li><strong>Apontar o caminho:</strong> dizer ao agente qual executável usar e onde está o guia de verdade.</li>
+</ol>
+
+<p>O roteamento é a parte que mais importa no dia a dia. O guia classifica o agente em um de cinco papéis:<a class="cite" href="#f1">[1]</a></p>
+
+<div class="table-wrap">
+<table>
+  <tr><th>Situação</th><th>Papel</th><th>O que o agente faz</th></tr>
+  <tr><td>Você pede para <strong>supervisionar</strong>, esperar resultados, coordenar um DAG, usar gate ou ask/reply</td><td>Coordenador</td><td>Cria a Run, despacha workers e roda o loop do <code>check</code></td></tr>
+  <tr><td>O prompt traz um <strong>preamble vivo</strong> com IDs de Task e Dispatch</td><td>Worker</td><td>Segue o preamble e termina com um único <code>worker_done</code></td></tr>
+  <tr><td>Você pede para <strong>passar o trabalho</strong> a outro agente/worktree, sem acompanhar</td><td>Dono do handoff</td><td>Usa a skill <code>orca-cli</code>. Não cria Run, Task nem Dispatch</td></tr>
+  <tr><td>Mensagem com rótulo legado</td><td>Compatibilidade</td><td>Carrega a referência de migração antes de mexer em qualquer coisa</td></tr>
+  <tr><td>Nada disso</td><td>Agente comum</td><td>Não emite mensagens de ciclo de vida</td></tr>
+</table>
+</div>
+
+<p>E uma proibição explícita: <em>“Never substitute a non-Orca subagent tool when Orca orchestration provenance was requested.”</em><a class="cite" href="#f1">[1]</a> Ou seja, o Claude não pode trocar os workers do Orca pelo <code>Agent</code> interno dele. É exatamente o problema da sua missão: subagentes invisíveis, sem Run, sem <code>worker-list</code>, sem <code>worker-read</code>.</p>
+
+<h2>2. Como funciona: três camadas</h2>
+
+<figure>
+<svg viewBox="0 0 640 250" role="img" aria-label="Três camadas: stub instalado, guia do binário e comandos da CLI que gravam estado no runtime">
+  <rect class="svg-box"    x="10"  y="20" width="190" height="96" rx="8"/>
+  <rect class="svg-accent" x="225" y="20" width="190" height="96" rx="8"/>
+  <rect class="svg-box"    x="440" y="20" width="190" height="96" rx="8"/>
+  <text class="svg-text"  x="105" y="46" text-anchor="middle">1. Stub (SKILL.md)</text>
+  <text class="svg-small" x="105" y="68" text-anchor="middle">~/.claude/skills/orchestration</text>
+  <text class="svg-small" x="105" y="84" text-anchor="middle">66 linhas · gatilho +</text>
+  <text class="svg-small" x="105" y="100" text-anchor="middle">qual executável usar</text>
+  <text class="svg-text"  x="320" y="46" text-anchor="middle">2. Guia do binário</text>
+  <text class="svg-small" x="320" y="68" text-anchor="middle">skills get orchestration</text>
+  <text class="svg-small" x="320" y="84" text-anchor="middle">~200 linhas · regras do loop</text>
+  <text class="svg-small" x="320" y="100" text-anchor="middle">+ 7 referências sob demanda</text>
+  <text class="svg-text"  x="535" y="46" text-anchor="middle">3. CLI + runtime</text>
+  <text class="svg-small" x="535" y="68" text-anchor="middle">orchestration run-create,</text>
+  <text class="svg-small" x="535" y="84" text-anchor="middle">worker-start, check…</text>
+  <text class="svg-small" x="535" y="100" text-anchor="middle">grava Run/Task/Dispatch</text>
+  <path class="svg-line" d="M200 68 H225"/><path class="svg-line" d="M219 63 L225 68 L219 73"/>
+  <path class="svg-line" d="M415 68 H440"/><path class="svg-line" d="M434 63 L440 68 L434 73"/>
+  <text class="svg-small" x="105" y="145" text-anchor="middle">muda raramente</text>
+  <text class="svg-small" x="320" y="145" text-anchor="middle">muda a cada versão do Orca</text>
+  <text class="svg-small" x="535" y="145" text-anchor="middle">é o único que muda estado</text>
+  <rect class="svg-box" x="10" y="170" width="620" height="62" rx="8"/>
+  <text class="svg-text"  x="320" y="196" text-anchor="middle">Quem segue as regras e decide o próximo comando: o coordenador</text>
+  <text class="svg-small" x="320" y="216" text-anchor="middle">você (lição 0002) ou um agente que carregou as camadas 1 e 2 (ensaio 0005)</text>
+</svg>
+<figcaption>A skill instalada só aponta para o guia. O guia só descreve. Quem age é a CLI, e quem escolhe os comandos é o coordenador.</figcaption>
+</figure>
+
+<h3>Camada 1: o stub</h3>
+<p>O próprio arquivo avisa: <em>“This file is a discovery stub, not the usage guide.”</em> O guia completo fica dentro do executável, <em>“kept out of this file on purpose so it can never drift from the binary that will actually run your commands.”</em><a class="cite" href="#f2">[2]</a> O stub traz o <code>description</code> (o gatilho), a regra de escolha do executável (<code>ORCA_CLI_COMMAND</code> → <code>orca-dev</code> → <code>orca-ide</code> no Linux → <code>orca</code>) e uma ordem: rodar <code>skills get orchestration</code> antes de qualquer comando.</p>
+
+<h3>Camada 2: o guia do binário</h3>
+<p><code>orca-ide skills get orchestration</code> imprime o “kernel”: resultado esperado, papéis, piso de segurança, obrigações do worker, o loop canônico, o contrato do spec da Task e a contabilidade de encerramento.<a class="cite" href="#f1">[1]</a> O que é raro fica em sete referências, carregadas só quando o agente chega num <em>action gate</em> (por exemplo, <code>recovery-and-cleanup</code> quando um worker falha). Isso economiza contexto do agente.</p>
+
+<p><strong>Prova de que o desenho funciona, no seu próprio disco:</strong> a cópia do guia em <code>.sources/</code> é da versão 1.4.237. Hoje o seu Orca é a 1.4.240, e o guia ganhou duas linhas: um worker pode abrir os próprios ajudantes com <code>worker-start --spec</code>, sem <code>run-create</code>. O stub não mudou desde 17/10. Quem lê o guia pelo binário recebe a regra nova sem reinstalar nada.</p>
+
+<h3>Camada 3: a CLI</h3>
+<p>Só aqui algo acontece: <code>run-create</code>, <code>worker-start</code>, <code>check</code>, <code>worker-release</code> gravam estado no runtime do app. É a mesma CLI que você usou na 0002 e explorou na 0003.</p>
+
+<h2>3. Comparação: três jeitos de orquestrar</h2>
+
+<p>A CLI do Orca <em>já teve</em> um coordenador próprio. O <code>orchestration coordinator-start</code> recebia um <code>--spec</code>, um <code>--max-concurrent</code> e um <code>--poll-interval-ms</code>: pelos nomes das flags, um laço dentro do app que verificava a fila e despachava tarefas até um limite de concorrência. Hoje ele está aposentado: <em>“This command performs no effects and returns the exact <code>skills get orchestration --full</code> recovery action.”</em><a class="cite" href="#f3">[3]</a> A doc oficial confirma: <code>run</code>, <code>run-stop</code>, <code>coordinator-start</code> e <code>coordinator-stop</code> não têm efeito.<a class="cite" href="#f4">[4]</a> E o guia chama esses comandos de <em>“retired scheduler commands”</em>.<a class="cite" href="#f1">[1]</a></p>
+
+<div class="table-wrap">
+<table>
+  <tr><th></th><th>A. CLI como agendador<br>(<code>coordinator-start</code>, aposentado)</th><th>B. Você digitando a CLI<br>(lição 0002)</th><th>C. Agente com a skill<br>(ensaio 0005)</th></tr>
+  <tr><td><strong>Quem decide o próximo passo</strong></td><td>Um laço do app (polling)</td><td>Você</td><td>O Opus, seguindo o guia</td></tr>
+  <tr><td><strong>Onde ficam as regras</strong></td><td>No código do app</td><td>Na sua cabeça e na referência</td><td>No guia do binário, lido a cada sessão</td></tr>
+  <tr><td><strong>Quem guarda o estado</strong></td><td colspan="3" style="text-align:center">O runtime do Orca: Run, Task, Dispatch, mensagens. <em>Igual nos três.</em></td></tr>
+  <tr><td><strong>Valida o <code>worker_done</code> contra o aceite?</strong></td><td>Não. Um laço não lê critérios em prosa</td><td>Sim, você lê</td><td>Sim, o agente lê o spec</td></tr>
+  <tr><td><strong>Responde perguntas (<code>ask</code>)</strong></td><td>Não</td><td>Sim, com <code>reply</code></td><td>Sim, ou escala para você</td></tr>
+  <tr><td><strong>Ponto fraco</strong></td><td>Rígido; aposentado</td><td>Lento; depende de você ficar ali</td><td>Pode errar o julgamento; precisa de auditoria</td></tr>
+</table>
+</div>
+
+<p>A frase que amarra tudo está no guia e na doc: <strong>“A Run is a durable namespace and coordinator inbox; it does not schedule or place workers.”</strong><a class="cite" href="#f1">[1]</a> A CLI é o cartório e as mãos. O cérebro é o coordenador. A skill é o manual que transforma um Claude comum num coordenador, ou num worker bem-comportado.</p>
+
+<p class="note">Ligação com o fluxo do Matt: o <code>/implement-spec</code> também é um coordenador (frontier, implementer, merger), mas usa subagentes do próprio Claude. No curso, o Opus segue a <em>lógica</em> do <code>/implement-spec</code> e a <em>mecânica</em> da skill <code>orchestration</code>. Por isso cada papel vira um worker visível no Orca.</p>
+
+<h2>4. Prática (≈8 minutos, só leitura)</h2>
+
+<p>Num terminal <strong>dentro do Orca</strong>, com o app aberto. Antes de cada comando, diga a si mesmo o que espera ver.</p>
+
+<ol>
+  <li><code>ls -l ~/.claude/skills/orchestration && wc -l ~/.claude/skills/orchestration/SKILL.md</code>
+    <details><summary>Resposta (abra depois de rodar)</summary>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Pedaço</th><th>Valor (2026-10-25)</th><th>O que significa</th></tr>
+      <tr><td><code>orchestration -&gt; ../../.agents/skills/orchestration</code></td><td>link simbólico</td><td>O Claude Code enxerga a skill por um link. A cópia real está na pasta compartilhada <code>~/.agents/skills/</code>, a mesma das skills do Matt.</td></tr>
+      <tr><td><code>SKILL.md</code></td><td>66 linhas</td><td>Só o stub. Nenhum comando de Run, Task ou worker aparece ali.</td></tr>
+    </table>
+    </div>
+    <p>Vale nota: o <code>~/.agents/.skill-lock.json</code> registra a origem como <code>stablyai/orca</code> no GitHub, atualizada em 17/10. E o <code>orca-ide skills install</code> recusa rodar no WSL (<code>invalid_environment</code>: “this shell forwards orca to the Orca host”), porque o executável encaminha para o Windows. Para esta lição, não precisa atualizar nada: o conteúdo vivo vem do binário.</p></details></li>
+
+  <li><code>orca-ide skills get orchestration | head -50</code>
+    <details><summary>Resposta (abra depois de rodar)</summary>
+    <p>O começo repete o mesmo <code>description</code> do stub e, logo depois, vem conteúdo que o stub não tem: <code>## Outcome</code> (“every in-scope Task has one explicit outcome…”), a tabela <code>## Classify the role</code> (a da seção 1 desta lição) e o começo de <code>## Authority and safety floor</code>. Compare com o passo 1: mesmo nome, outro tamanho. Com <code>| wc -l</code>, o guia dá cerca de 200 linhas; com <code>--full</code>, cerca de 850, contando as referências.</p></details></li>
+
+  <li><code>orca-ide skills get orchestration --references</code>
+    <details><summary>Resposta (abra depois de rodar)</summary>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Referência</th><th>Quando o agente carrega</th></tr>
+      <tr><td><code>coordinator-loop</code></td><td>Ondas de DAG, modelo/esforço do worker, reuso de terminal, quem revisa</td></tr>
+      <tr><td><code>worker-contract</code></td><td>Worker com dúvida que o preamble não responde</td></tr>
+      <tr><td><code>placement-and-remote</code></td><td>Worktree nova, WSL, SSH, servidor pareado</td></tr>
+      <tr><td><code>messaging-and-gates</code></td><td>Mensagens de follow-up, endereços de grupo, decision gates</td></tr>
+      <tr><td><code>recovery-and-cleanup</code></td><td>Falha, stop, retry, abandon, retain, release incerto</td></tr>
+      <tr><td><code>low-level-topology</code></td><td>Argv ou topologia que o <code>worker-start</code> não expressa</td></tr>
+      <tr><td><code>legacy-contract-migration</code></td><td>Rótulos legados, Run adotada, takeover</td></tr>
+    </table>
+    </div>
+    <p>Vale nota: o ensaio 0005 cria uma worktree por ticket, então o Opus <em>deve</em> carregar <code>placement-and-remote</code>. Ao auditar o relatório dele, procure esse <code>--reference</code> na transcrição.</p></details></li>
+
+  <li><code>orca-ide orchestration coordinator-start --help</code>
+    <details><summary>Resposta (abra depois de rodar)</summary>
+    <p>A primeira linha útil é <code>Retired: load the current orchestration skill</code>. As flags continuam listadas (<code>--spec</code>, <code>--max-concurrent</code>, <code>--poll-interval-ms</code>), e são elas que revelam o desenho antigo, o “jeito A” da tabela. A nota final diz que o comando <strong>não tem efeito</strong> e só devolve a instrução de carregar o guia. É o próprio Orca mandando você do jeito A para o jeito C.</p></details></li>
+
+  <li><code>diff /home/skinner/projeto/Learning/Orca/.sources/orchestration-kernel.md &lt;(orca-ide skills get orchestration)</code>
+    <details><summary>Resposta (abra depois de rodar)</summary>
+    <pre><code>118a119,120
+&gt; A dispatched worker starts its own helpers with `worker-start --spec` on the Run
+&gt; it works for, without `run-create`; the helpers report to that worker.</code></pre>
+    <p>Esta é a diferença entre o guia da 1.4.237 (a cópia salva) e o da 1.4.240 (o seu Orca hoje). O stub instalado é o mesmo nas duas. Se a regra estivesse no <code>SKILL.md</code>, o seu Claude ainda estaria lendo a versão velha. Se o diff vier diferente, o Orca se atualizou de novo: cole a saída aqui.</p></details></li>
+</ol>
+
+<h2>5. Exercício: traduza a necessidade em comando</h2>
+<p>Sem olhar para cima. A conferência ignora a ordem das flags.</p>
+
+<div class="drill" data-drill="d5"></div>
+<script type="application/json" id="d5">[
+ {"q": "Imprima o guia de orquestração da versão do Orca que você está rodando.",
+  "accept": ["orca-ide skills get orchestration"],
+  "why": "É o primeiro comando que o stub manda o agente rodar."},
+ {"q": "Liste os nomes das referências que acompanham esse guia.",
+  "accept": ["orca-ide skills get orchestration --references"],
+  "why": "--references (no plural) só lista os nomes."},
+ {"q": "Um worker falhou. Carregue só a referência que trata disso.",
+  "accept": ["orca-ide skills get orchestration --reference recovery-and-cleanup", "orca-ide skills get orchestration --reference references/recovery-and-cleanup.md"],
+  "why": "--reference (no singular) imprime uma referência. Aceita o nome curto ou o caminho que o guia usa."},
+ {"q": "O CLI rejeitou --reference por ser antigo. Peça o guia inteiro.",
+  "accept": ["orca-ide skills get orchestration --full"],
+  "why": "--full traz o kernel e todas as referências. Leia só a que o gate pede."}
+]</script>
+
+<h2>6. Retrieval</h2>
+<p>Antes do quiz, responda em voz alta, com as suas palavras: <em>se a skill não orquestra, o que exatamente ela acrescenta ao Claude?</em> Depois confira no quiz.</p>
+
+<div class="quiz" data-quiz="q5"></div>
+<script type="application/json" id="q5">[
+ {"q": "Por que o <code>SKILL.md</code> da orchestration tem só 66 linhas?",
+  "options": ["Para o guia nunca divergir do executável", "Porque o Claude não lê arquivos muito longos", "Porque o resto foi removido na versão 1.4.240", "Para que só o coordenador consiga ler as regras"],
+  "answer": 0,
+  "why": "O stub diz: o guia fica no binário de propósito, para nunca divergir da versão que roda os comandos."},
+ {"q": "Você diz ao Claude: “abra outro agente numa worktree e passe a issue #12 para ele”. O que entra?",
+  "options": ["orca-cli, sem criar Run, Task nem Dispatch", "orchestration, criando uma Run para a issue", "o Agent do Claude, como subagente interno", "orchestration, esperando o worker_done dele"],
+  "answer": 0,
+  "why": "Sem pedido de supervisão, é handoff. A skill orchestration manda usar orca-cli."},
+ {"q": "Na versão atual do Orca, quem decide quando despachar a próxima onda?",
+  "options": ["O coordenador, seja você ou um agente", "A Run, que agenda os workers sozinha", "O coordinator-start, rodando no app", "O próprio worker que terminou primeiro"],
+  "answer": 0,
+  "why": "“A Run … does not schedule or place workers.” O agendador antigo foi aposentado."},
+ {"q": "O que torna um agente “worker” segundo o guia?",
+  "options": ["Um preamble vivo com IDs de Task e Dispatch", "Ter sido aberto numa worktree criada pelo Orca", "Estar rodando com o modelo Sonnet ou Haiku", "Ter a skill orchestration instalada na máquina"],
+  "answer": 0,
+  "why": "O papel vem do preamble injetado pelo worker-start, não do lugar, do modelo ou da instalação."},
+ {"q": "Por que a skill proíbe trocar workers do Orca pelo subagente do Claude?",
+  "options": ["Sem Dispatch, nada fica visível nem auditável", "Subagentes do Claude não sabem rodar testes", "Subagentes custam mais tokens que os workers", "O Orca bloqueia subagentes dentro dos terminais"],
+  "answer": 0,
+  "why": "Sem Run e Dispatch não há worker-list, worker-read nem worker_done: é o “subagente invisível” da sua missão."},
+ {"q": "O que acontece se você rodar <code>coordinator-start --spec …</code> hoje?",
+  "options": ["Nada; ele só aponta para o guia atual", "Ele cria uma Run e despacha as tarefas", "Ele abre um Opus como coordenador", "Ele falha e apaga a Run vinculada"],
+  "answer": 0,
+  "why": "“This command performs no effects and returns the exact skills get orchestration --full recovery action.”"}
+]</script>
+
+<div class="source">
+  <h2>Fonte primária desta lição</h2>
+  <p>O guia embutido no seu executável: <code>orca-ide skills get orchestration</code>. Leia ao menos <em>Classify the role</em> e <em>Authority and safety floor</em>. Complemento oficial: <a href="https://www.onorca.dev/docs/cli/orchestration">Orchestration, nas docs da CLI do Orca</a>, que traz o aviso dos comandos aposentados. Para consulta rápida, use a <a href="../reference/skill-orchestration.html">referência da skill orchestration</a> e a <a href="../reference/cli-orca.html">referência da CLI</a>.</p>
+</div>
+
+<div class="ask">
+  <h2>Ficou alguma dúvida?</h2>
+  <p>Pergunte ao seu professor (o agente). Por exemplo: “como o Claude decide carregar uma skill?”, “o worker também lê a skill?” ou “o que muda se eu digitar <code>/orchestration</code> em vez de pedir em prosa?”. Se alguma saída da prática vier diferente da resposta, cole aqui.</p>
+</div>
+
+<ol class="note" style="font-size:.85rem">
+  <li id="f1"><code>orca-ide skills get orchestration</code> (1.4.240), seções <em>Classify the role</em>, <em>Authority and safety floor</em>, <em>Conditional references</em>. Cópias em <code>.sources/orchestration-kernel.md</code> (1.4.237) e <code>.sources/orchestration-kernel-1.4.240.md</code>.</li>
+  <li id="f2"><code>~/.claude/skills/orchestration/SKILL.md</code>, origem <a href="https://github.com/stablyai/orca/blob/main/skills/orchestration/SKILL.md">stablyai/orca · skills/orchestration/SKILL.md</a>.</li>
+  <li id="f3"><code>orca-ide orchestration coordinator-start --help</code> (1.4.240), seção <em>Notes</em>.</li>
+  <li id="f4"><a href="https://www.onorca.dev/docs/cli/orchestration">Docs do Orca: Orchestration</a>, aviso “Legacy commands retired” e “Run — durable namespace and home inbox. Never schedules or places workers.”</li>
+</ol>
+
+<nav class="lesson-nav" data-course="0004" data-root="../"></nav>
+
+</main>
+<script src="../assets/drill.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/course.js"></script>
+</body>
+</html>

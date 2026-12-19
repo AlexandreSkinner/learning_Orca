@@ -1,0 +1,15 @@
+Run run_6cd1a8df4979
+  ticket 31 -> task_90ce741783d0 (deps [])
+  ticket 32 -> task_a88f881ee43a (deps [])
+Onda: task_90ce741783d0 task_a88f881ee43a
+  task_90ce741783d0 -> ctx_8a8bfe120e22 (Orca wakes you when workers report; end your turn when you're done.)
+  task_a88f881ee43a -> ctx_1c75d30e6eb7 (Orca wakes you when workers report; end your turn when you're done.)
+To .
+   9ed9a24..b67060e  HEAD -> test/lab-loop-parada-c
+  integrado: AlexandreSkinner/loop-t31 -> test/lab-loop-parada-c b67060e
+Auto-merging docs/lab-loop/conflito.md
+CONFLICT (add/add): Merge conflict in docs/lab-loop/conflito.md
+Automatic merge failed; fix conflicts and then commit the result.
+PARADA PARA O HUMANO: conflito entre AlexandreSkinner/loop-t32 e test/lab-loop-parada-c
+Recibos em /tmp/tmp.LfuIQgzBc0
+FIM exit=2
