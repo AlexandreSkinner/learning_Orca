@@ -179,7 +179,7 @@ while :; do
        --worktree new-child --name "${NOME[$T]}" --base-branch "$INTEGRACAO" --setup run --json \
        > "$RECIBOS/start-$T.json" 2> "$RECIBOS/start-$T.err" & pids+=($!)
   done
-  for p in "${pids[@]}"; do wait "$p" || falha "um worker-start falhou: leia $RECIBOS/start-*.{json,err}; não repita às cegas"; done
+  for p in "${pids[@]}"; do wait "$p" || falha "um worker-start falhou: leia $RECIBOS/start-*.{json,err}. Com failedStage, não repita; sem ele (ex.: runtime_unavailable), siga o que a CLI imprimiu"; done
   # Todo recibo precisa de um dispatchId. O "next" de um start bem-sucedido é só o lembrete
   # "Orca wakes you when workers report; end your turn…" (visto em 2026-12-19): o script
   # registra e segue. keptOpen: true é o normal em worktree nova (o release no fim trata). [confirmado 1.4.314]
@@ -276,6 +276,12 @@ notificar "loop.sh terminou ($RUN)" \
 #     stopped, as 2 Tasks (inclusive a pendente) -> failed, worktree e branch removidas.
 #   Visto: "completed" no task-list NÃO quer dizer integrada; o task-update de cancelamento só
 #   funciona do terminal coordenador (fora dele: consumer_fenced).
+# CONFERIDO NA 1.4.317 em 2026-12-21, só com leitura (run_af0d57359135): task-list, worker-list e
+#   inbox --full têm os mesmos campos; as flags usadas aqui seguem no --help. Nenhum ciclo rodado.
+#   Run concluída é apagada pelo Orca ~24 h depois da última atividade (stablyai/orca#43322). Uma
+#   Run com Task pendente fica para sempre: mais um motivo para o passo 4 da limpar().
+# - --setup run também libera os comandos de um orca.yaml ainda não aprovado (1.4.317,
+#   worker-start --help): revise o orca.yaml antes de rodar o loop num repositório que tenha um;
 # - o worker-start sem --repo, com new-child, supõe que este terminal está na worktree do
 #   próprio repositório (o guia só exige --repo para bots e pastas com vários repositórios);
 # - o lote de até 4 espera a onda inteira terminar antes de puxar as próximas prontas

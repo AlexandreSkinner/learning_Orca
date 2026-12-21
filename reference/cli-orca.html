@@ -97,6 +97,7 @@ orca-ide orchestration worker-release … orchestration worker-stop …</code></
 </ul>
 
 <h2>Formato JSON de orchestration (confirmado em 2026-12-13, 1.4.309)</h2>
+<p><span class="tag-new">1.4.317</span> <code>run_not_found</code> ou <code>dispatch_not_found</code> numa Run antiga é normal: a Run concluída é apagada ≈24 h depois da última atividade.</p>
 <p>Visão concisa (padrão). <code>--full</code> devolve o registro inteiro. Saídas reais em <code>lab/json-formato/saidas-1.4.309/</code>.</p>
 <div class="table-wrap">
 <table>
@@ -109,7 +110,7 @@ orca-ide orchestration worker-release … orchestration worker-stop …</code></
   <tr><td><code>worker-start</code></td><td><code>result.dispatchId</code> (<code>ctx_…</code>), <code>taskId</code>, <code>runId</code>, <code>state</code>, <code>agent</code>, <code>model</code> (pedido), <code>terminal</code>, <code>workspace</code>, <code>next</code></td><td></td></tr>
   <tr><td><code>worker-list</code></td><td><code>result.workers[]</code>: <code>dispatchId</code>, <code>state</code>, <code>liveness</code>, <code>agent</code> (efetivo, ex. <code>claude/claude-haiku-5-5</code>), <code>terminalState</code>, <code>autoReleaseAt</code>; <code>next</code> só quando há ação</td><td></td></tr>
   <tr><td><code>worker-show --full</code></td><td><code>result.worker.startOptions.launch.{requested,effective}</code>, <code>result.observation.agentWait</code>, <code>result.autoReleaseAt</code></td><td></td></tr>
-  <tr><td><code>worker-release</code></td><td><code>result.state</code>: <code>released</code>, <code>already_released</code>…; <code>archive</code> (visto na 1.4.309; o <code>--help</code> da 1.4.314 diz que o <code>worker-read</code> lê a transcrição do próprio worker enquanto ela existir)</td><td></td></tr>
+  <tr><td><code>worker-release</code></td><td><code>result.state</code>: <code>released</code>, <code>already_released</code>…; <code>archive</code> (visto na 1.4.309; o <code>--help</code> da 1.4.314 diz que o <code>worker-read</code> lê a transcrição do próprio worker enquanto ela existir). Reconferido na 1.4.317: <code>{source: transcript, status: captured}</code></td><td></td></tr>
   <tr><td><code>worktree show</code></td><td><code>result.worktree.path</code>, <code>result.worktree.branch</code> (<code>refs/heads/…</code>), <code>result.worktree.id</code></td><td></td></tr>
   <tr><td><code>repo list</code></td><td><code>result.repos[].hookSettings.{setupRunPolicy, setupAgentStartupPolicy, scripts.setup, scripts.archive}</code></td><td><code>scripts.setup</code> na raiz</td></tr>
 </table>

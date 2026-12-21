@@ -10,9 +10,9 @@
 <main>
 
 <header class="lesson">
-  <p class="kicker">Referência · Skill orchestration (conferida no Orca 1.4.314, 2026-12-19)</p>
+  <p class="kicker">Referência · Skill orchestration (conferida no Orca 1.4.317, 2026-12-21)</p>
   <h1>Skill orchestration: consulta rápida</h1>
-  <p class="lede">O que a skill é, como o agente a usa e onde ela termina e a CLI começa. Fonte: <code>~/.claude/skills/orchestration/SKILL.md</code> e <code>orca-ide skills get orchestration</code> (cópia em <code>.sources/orca-1.4.314/</code>). Lição: <a href="../lessons/0004-skill-orchestration.html">0004</a>.</p>
+  <p class="lede">O que a skill é, como o agente a usa e onde ela termina e a CLI começa. Fonte: <code>~/.claude/skills/orchestration/SKILL.md</code> e <code>orca-ide skills get orchestration</code> (cópia em <code>.sources/orca-1.4.317/</code>). Lição: <a href="../lessons/0004-skill-orchestration.html">0004</a>.</p>
 </header>
 
 <h2>Três camadas</h2>
@@ -53,14 +53,17 @@ orca-ide skills get orchestration --full                   # kernel + todas (~69
 </div>
 <p>“Never substitute a non-Orca subagent tool when the user asked for Orca orchestration.”</p>
 
-<h2>Receita do coordenador (1.4.314)</h2>
+<h2>Receita do coordenador (1.4.317)</h2>
 <ul>
   <li><code>--environment local</code> em <code>run-create</code>, <code>task-*</code>, <code>worker-start</code> e <code>worker-list</code>.</li>
   <li>Aspas <strong>simples</strong> em <code>--body</code>, <code>--subject</code>, <code>--question</code> e <code>--note</code>. Texto de várias linhas por arquivo (<code>--spec-file</code>, <code>--body-file</code>). Nunca heredoc.</li>
   <li>Até ~4 workers por vez num único comando de shell (<code>parallel-start</code>). Depois, <strong>terminar o turno</strong>: o Orca acorda o coordenador.</li>
   <li>Worktree: <code>current</code>; <code>new-child --name</code> (filha da sua; padrão de bots para código); <code>new-top-level --repo id:&lt;repoId&gt; --name</code>.</li>
   <li><code>--model</code> só se o usuário pediu. Se não for do agente atual: <code>agent models</code>.</li>
-  <li>Se um <code>worker-start</code> ou <code>send</code> falhar: fazer só o que a CLI imprimir, nunca relançar por conta própria.</li>
+  <li>Se um <code>worker-start</code> ou <code>send</code> falhar: fazer só o que a CLI imprimir, nunca relançar por conta própria. <span class="tag-new">1.4.317</span> Com <code>failedStage</code>: não relançar, carregar <code>recovery-and-cleanup</code>. Sem ele (<code>runtime_unavailable</code>): repetir só se a CLI pedir.</li>
+  <li><span class="tag-new">1.4.317</span> Worker que espera CI ou review: o padrão é mandar <code>worker_done</code> dizendo o que falta. Para ele ficar esperando, escreva isso na Task: a instrução da Task vence (PR <a href="https://github.com/stablyai/orca/pull/73743">#73743</a>).</li>
+  <li><span class="tag-new">1.4.317</span> Run concluída é apagada ≈24 h depois da última atividade (PR <a href="https://github.com/stablyai/orca/pull/43322">#43322</a>). Ficam as que têm Task pendente, pergunta aberta, worker vivo ou coordenador aberto. Cancelar as Tasks que sobraram (<code>--status failed --result cancelled</code>) deixa a Run ser apagada.</li>
+  <li><span class="tag-new">1.4.317</span> <code>worker-read</code> lê a transcrição salva de um worker terminado mesmo sem terminal, enquanto a Run existir.</li>
   <li>Ao acordar: <code>question</code> → <code>reply</code> (ou perguntar ao usuário e avisar o worker); <code>escalation</code> com <code>stopReason</code> → <code>worker-show</code> antes de agir; <code>worker_done</code> fecha a Task.</li>
   <li>Worker terminado aceita trabalho novo por <code>send --to dispatch:&lt;id&gt;</code> (reabre a conversa), só a partir da conversa que coordena a Run. Senão: <code>consumer_fenced</code>.</li>
   <li>Workers fecham sozinhos (~2 min, <code>autoReleaseAt</code>), exceto os <code>--keep-open</code>/<code>worker-keep-open</code> e os de worktree nova com <code>keepOpenByDefault</code>.</li>

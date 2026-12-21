@@ -10,15 +10,17 @@
 <main>
 
 <header class="lesson">
-  <p class="kicker">Lição 0003 · Pré-requisito do ensaio 0005 · revisada para o Orca 1.4.314</p>
+  <p class="kicker">Lição 0003 · Pré-requisito do ensaio 0005 · revisada para o Orca 1.4.317</p>
   <h1>A CLI do Orca: a IDE vista pelo terminal</h1>
   <p class="lede">Você conhece o Orca pela janela. Esta lição mostra que cada coisa que você vê ali (projeto, worktree, aba) tem um nome no terminal, e que dá para consultar tudo sem mudar nada.</p>
 </header>
 
 <p class="note"><strong>Revisada em 2026-12-19 (Orca 1.4.314).</strong> Desde a primeira versão, o WSL virou um servidor pareado com CLI própria, o <code>check</code> passou a consumir as mensagens sozinho, os comandos aposentados sumiram e chegaram verbos novos. Os trechos alterados estão marcados com <span class="tag-new">1.4.314</span>.</p>
 
+<p class="note"><strong>Revisada de novo em 2026-12-21 (Orca 1.4.317).</strong> Os passos 5 e 6 da prática usavam a sua Run de outubro, que o Orca já apagou. Eles agora valem para qualquer Run, e a seção 2 explica por que uma Run some. Marcados com <span class="tag-new">1.4.317</span>.</p>
+
 <div class="win">
-  <strong>Ganho desta lição:</strong> você lê sozinho as saídas de <code>run-list</code>, <code>worker-list</code> e <code>worktree ps</code> e encontra nelas a pista do <code>user_takeover</code> da sua Run da lição 0002.
+  <strong>Ganho desta lição:</strong> você lê sozinho as saídas de <code>run-list</code>, <code>worker-list</code> e <code>worktree ps</code>, reconhece um <code>user_takeover</code> e sabe até quando dá para ler o que um worker escreveu.
 </div>
 
 <h2>1. Teoria: quatro ideias</h2>
@@ -107,9 +109,13 @@
 
 <p>A primeira é a Run que você conduziu na lição 0002. O <code>coordinator_handle</code> é a aba de onde você a criou. A <code>run_legacy_local</code> é estado de uma versão antiga do Orca, só para consulta. Ignore. No ensaio, procure aqui o <code>id</code> da Run nova que o Opus criar: os outros comandos pedem esse id.</p>
 
+<div class="note">
+  <strong><span class="tag-new">1.4.317</span> Uma Run concluída some em cerca de 24 horas.</strong> O Orca apaga sozinho a Run, as Tasks, as mensagens e o registro dos workers um dia depois da última atividade. Não há opção para mudar isso.<a class="cite" href="#f4">[4]</a> Ficam as Runs com Task pendente, pergunta sem resposta, worker vivo ou coordenador ainda aberto. A regra já valia antes da 1.4.317; esta lição é que não sabia. Por isso o exemplo acima, de outubro, não aparece mais no seu <code>run-list</code>. O que está no git (commits, branches) não é afetado.
+</div>
+
 <h3><code>orchestration worker-list --run &lt;id&gt;</code>: e os workers dela?</h3>
 
-<p>Trecho real da sua Run 0002 (a saída completa é longa):</p>
+<p>Trecho real da sua Run 0002, guardado de outubro. Hoje, para ver <code>resource</code>, acrescente <code>--full</code>:</p>
 
 <pre><code>{ "dispatchId": "ctx_3b67b5ceec97",
   "workerState": "succeeded",
@@ -133,7 +139,7 @@
 
 <h3>Bônus: <code>worker-read</code>, para olhar sem tocar</h3>
 
-<p><code>orca-ide orchestration worker-read --dispatch ctx_3b67b5ceec97</code> lê o que o worker escreveu, pela transcrição ou pelo terminal, sem clicar na aba. Funciona enquanto o worker está vivo, ou depois de um <code>worker-release</code>, que arquiva a saída. É o hábito de coordenador que o ensaio usa para testar a hipótese do takeover. (No passo 6 você vai ver o que acontece quando nenhuma das duas condições vale.)</p>
+<p><code>orca-ide orchestration worker-read --dispatch &lt;id&gt;</code> lê o que o worker escreveu, pela transcrição ou pelo terminal, sem clicar na aba. <span class="tag-new">1.4.317</span> Funciona com o worker vivo, depois do <code>worker-release</code> e até quando o terminal sumiu, desde que ele tenha terminado.<a class="cite" href="#f5">[5]</a> É o hábito de coordenador que o ensaio usa para testar a hipótese do takeover. (O limite é o tempo de vida da Run, como você vai ver no passo 6.)</p>
 
 <h2>3. Prática (≈10 minutos, só leitura)</h2>
 
@@ -155,7 +161,7 @@
     <p>A lista longa de <code>capabilities</code> é o que essa versão do Orca sabe fazer. Ela serve aos agentes e pode ser pulada. Duas linhas valem nota:</p>
     <ul>
       <li><code>settings.agent-launch.auto-permissions.v1</code>: esta versão permite configurar workers para não pedirem permissão a cada comando. Vamos usar isso na lição de código, para os workers AFK.</li>
-      <li><code>appVersion</code>: a versão instalada (1.4.239 no seu teste de 2026-10-24; <span class="tag-new">1.4.314</span> em 2026-12-19). A cópia do guia de orquestração em <code>.sources/</code> é da 1.4.237. Por isso a fonte de verdade é sempre <code>orca-ide skills get …</code>, que acompanha a versão instalada.</li>
+      <li><code>appVersion</code>: a versão instalada (1.4.239 no seu teste de 2026-10-24; 1.4.314 em 2026-12-19; <span class="tag-new">1.4.317</span> em 2026-12-21). As cópias do guia em <code>.sources/</code> são de versões específicas. Por isso a fonte de verdade é sempre <code>orca-ide skills get …</code>, que acompanha a versão instalada.</li>
     </ul></details></li>
   <li><code>orca-ide worktree current --json</code>. Ele reconhece a worktree em que este terminal está? Bate com o card destacado na IDE?
     <details><summary>Resposta: como ler a saída (abra depois de rodar)</summary>
@@ -210,32 +216,27 @@ scope: local</code></pre>
     </table>
     </div>
     <p>Vale nota: no ensaio 0005, este é o comando para ver as worktrees dos workers aparecendo e sumindo. Cada ticket ganha uma linha nova, com o seu próprio <code>live:</code>.</p></details></li>
-  <li><code>orca-ide orchestration run-list --json</code> e depois <code>orca-ide orchestration worker-list --run run_d37dc0aa6fd8 --json</code>. Ache o <code>retainedReason</code>.
+  <li><span class="tag-new">1.4.317</span> <code>orca-ide orchestration run-list --json</code>. Escolha uma Run da <em>sua</em> lista (menos a <code>run_legacy_local</code>) e rode <code>orca-ide orchestration worker-list --run &lt;id&gt; --full --json</code>. A sua Run da 0002 ainda está lá?
     <details><summary>Resposta: como ler a saída (abra depois de rodar)</summary>
-    <p>O <code>run-list</code> você já viu na seção 2: <code>run_d37dc0aa6fd8</code> é a sua Run da 0002, e <code>run_legacy_local</code> é estado antigo, só para consulta. No <code>worker-list</code>:</p>
+    <p><strong>Não está.</strong> O Orca apaga sozinho uma Run concluída 24 horas depois da última atividade.<a class="cite" href="#f4">[4]</a> Em 2026-12-21 sobravam três no seu WSL: <code>run_af0d57359135</code>, <code>run_e63a80dffc3d</code> e a <code>run_legacy_local</code>. A primeira ficou porque o Ticket 02 dela continua <code>ready</code>: Run com Task pendente não é apagada.</p>
+    <p>No <code>worker-list --full</code> da <code>run_af0d57359135</code>:</p>
     <div class="table-wrap">
     <table>
-      <tr><th>Campo</th><th>Valor</th><th>O que significa</th></tr>
-      <tr><td><code>dispatchId</code></td><td><code>ctx_3b67b5ceec97</code></td><td>A tentativa. É a entrada do passo 6.</td></tr>
-      <tr><td><code>workerState</code></td><td><code>succeeded</code></td><td>O trabalho deu certo.</td></tr>
-      <tr><td><code>terminalState</code></td><td><code>retained</code></td><td>O terminal não foi liberado.</td></tr>
-      <tr><td><code>resource.retainedReason</code></td><td><code>user_takeover</code></td><td>Um humano assumiu a aba.</td></tr>
-      <tr><td><code>resource.archive.status</code></td><td><code>null</code></td><td>A saída do worker <strong>não foi arquivada</strong>. Guarde isso para o passo 6.</td></tr>
-      <tr><td><code>projection.liveness.verdict</code></td><td><code>unverifiable</code></td><td>O Orca não consegue mais confirmar se o processo está vivo.</td></tr>
-      <tr><td><code>counts</code></td><td><code>{"retained": 1}</code></td><td>O resumo: um terminal retido na Run.</td></tr>
+      <tr><th>Campo</th><th>Valor (2026-12-21)</th><th>O que significa</th></tr>
+      <tr><td><code>dispatchId</code></td><td><code>ctx_9416ffabe6b0</code></td><td>A tentativa. É a entrada do passo 6.</td></tr>
+      <tr><td><code>workerState</code></td><td><code>succeeded</code></td><td>O worker terminou. Sem <code>--full</code>, o campo se chama <code>state</code>.</td></tr>
+      <tr><td><code>terminalState</code></td><td><code>released</code></td><td>O terminal já foi fechado.</td></tr>
+      <tr><td><code>resource.retainedReason</code></td><td><code>null</code></td><td>Ninguém assumiu a aba. Na sua Run da 0002 vinha <code>user_takeover</code>.</td></tr>
+      <tr><td><code>resource.archive</code></td><td><code>transcript</code> / <code>captured</code></td><td>O Orca sabe onde está a transcrição. Guarde isso para o passo 6.</td></tr>
     </table>
-    </div></details></li>
-  <li><code>orca-ide orchestration worker-read --dispatch ctx_3b67b5ceec97 --json</code>. Você reconhece o relatório do worker da lição 0002?
+    </div>
+    <p>Se a sua lista só tiver a <code>run_legacy_local</code>, volte a este passo no dia do próximo ensaio.</p></details></li>
+  <li><span class="tag-new">1.4.317</span> <code>orca-ide orchestration worker-read --dispatch &lt;dispatchId do passo 5&gt; --json</code>. O terminal desse worker já fechou. Dá para ler o que ele escreveu?
     <details><summary>Resposta: como ler a saída (abra depois de rodar)</summary>
-    <p>Surpresa: <strong>não dá para ler</strong>. No seu ambiente, em 2026-10-24, o comando volta:</p>
-    <pre><code>"ok": false,
-"error": { "code": "worker_identity_changed",
-  "message": "Worker Dispatch ctx_3b67b5ceec97 no longer resolves to its exact process." }</code></pre>
-    <p>O motivo junta os passos 5 e 6. O <code>worker-read</code> lê do processo vivo do worker ou do arquivo que o <code>worker-release</code> grava ao liberá-lo (“Release a settled worker's terminal <em>after archiving its output</em>”, diz o <code>--help</code>). Este worker não tem nenhum dos dois: o processo original não existe mais e, como houve <code>user_takeover</code>, o release não arquivou nada (<code>archive.status: null</code>).</p>
-    <p><strong>A lição prática:</strong> um <code>user_takeover</code> não é só um terminal esquecido. Ele faz o coordenador perder a saída do worker. Mais um motivo para não tocar nas abas no ensaio.</p>
-    <p>O que ainda dá para ler é o registro da Dispatch, com <code>worker-show</code>:</p>
-    <pre><code>orca-ide orchestration worker-show --dispatch ctx_3b67b5ceec97 --json</code></pre>
-    <p>Lá dentro está <code>startOptions.launch.requested.model: haiku</code> e <code>startOptions.launch.<strong>effective</strong>.model: haiku</code>. Isso fecha uma pendência da lição 0002: <strong>o Haiku de fato rodou</strong>, confirmado pelo Orca, e não só pela banner.</p></details></li>
+    <p><strong>Dá.</strong> A resposta traz <code>"source": "transcript"</code> e as mensagens do worker. No caso do <code>ctx_9416ffabe6b0</code>, até a worktree dele já foi removida.</p>
+    <p>Em outubro, o mesmo comando falhou no worker da 0002, com <code>worker_identity_changed</code>: ele estava com <code>user_takeover</code>, o processo tinha sumido e nada estava arquivado. A 1.4.317 trata esse caso: se o worker já terminou e o terminal sumiu, o <code>worker-read</code> usa a transcrição salva.<a class="cite" href="#f5">[5]</a> Ele ainda recusa se o worker não tinha terminado, ou se a sessão dele nunca foi registrada.</p>
+    <p><strong>A lição prática mudou:</strong> o que faz você perder a saída de um worker agora é o <em>tempo</em>. Quando a Run é apagada, o <code>worker-read</code> responde <code>dispatch_not_found</code>. Copie os relatórios que interessam no mesmo dia.</p>
+    <p>O registro da Dispatch também dá para ler, com <code>worker-show --dispatch &lt;id&gt; --full --json</code>. Em <code>worker.startOptions.launch</code> estão o modelo pedido (<code>requested</code>) e o que rodou (<code>effective</code>).</p></details></li>
   <li><code>orca-ide orchestration --help</code>. Passe os olhos na lista de verbos e separe mentalmente os de leitura dos de escrita.
     <details><summary>Resposta: como ler a saída (abra depois de rodar)</summary>
     <div class="table-wrap">
@@ -331,6 +332,8 @@ scope: local</code></pre>
   <li id="f1">Guia <code>orca-cli</code> embutido: “Use <code>orca</code> when Orca's running editor/runtime is the source of truth.”</li>
   <li id="f2">Stub da skill <code>orca-cli</code> (<code>~/.agents/skills/orca-cli/SKILL.md</code>), seção <em>Resolve the CLI for this session</em>: “If the <code>ORCA_CLI_COMMAND</code> environment variable is set, use its value […] Otherwise, on Linux outside an Orca-managed terminal, use <code>orca-ide</code>.” Conferido em 2026-12-19: <code>ORCA_CLI_COMMAND=/home/skinner/.orca/cli/bin/orca</code> nos terminais do Orca.</li>
   <li id="f3"><code>orca-ide orchestration worker-list --help</code>: “Terminal state is process accounting and is reported separately from Task status; a completed Task can still own a live terminal.”</li>
+  <li id="f4">Orca, PR <a href="https://github.com/stablyai/orca/pull/43322">#43322</a> (na versão 1.4.262): “Once a Run's work has settled and nothing has touched it for 24 hours, Orca deletes the Run and its records in the background. There is no setting and nothing to run.” O PR lista todas as condições. Conferido no código da 1.4.317 (<code>settled-run-retention.ts</code>) e no seu <code>run-list</code> em 2026-12-21.</li>
+  <li id="f5">Orca, PR <a href="https://github.com/stablyai/orca/pull/75701">#75701</a> (1.4.317): “read saved worker output for settled workers whose terminal is gone”. E <code>worker-read --help</code>: “Output stays readable after the terminal is released, including an automatic release after worker_done.”</li>
 </ol>
 
 <nav class="lesson-nav" data-course="0003" data-root="../"></nav>

@@ -8,7 +8,7 @@
 </head>
 <body class="reference">
 <main>
-<p class="kicker">Referência · Orca 1.4.314 + skills Matt Pocock v1.3.2 (revisada em 2026-12-19)</p>
+<p class="kicker">Referência · Orca 1.4.317 + skills Matt Pocock v1.3.2 (revisada em 2026-12-21)</p>
 <h1>Mapa Pocock ↔ Orca</h1>
 <p class="lede">Folha de consulta rápida. Fontes: <code>orca-ide skills get orchestration</code>, <a href="https://github.com/mattpocock/skills">mattpocock/skills</a> (v1.3.1) e o <a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md">changelog do v1.3</a>.</p>
 
@@ -59,7 +59,8 @@ orca-ide orchestration worker-list --environment local --run &lt;run_id&gt; --te
 <ul>
 <li>Espera vazia ou timeout é um <strong>checkpoint</strong>, não uma falha. Depois de 3 esperas vazias, rode <code>worker-list --run &lt;id&gt; --include-remote</code>.</li>
 <li>Só uma prova positiva de saída autoriza stop, abandon ou retry. <code>unverifiable</code> conta como ausência de prova.</li>
-<li>Se o <code>worker-start</code> falhar, não relance: leia <code>failedStage</code> e <code>residualResources</code>.</li>
+<li>Se o <code>worker-start</code> falhar com <code>failedStage</code>, não relance: leia-o junto com <code>residualResources</code>. <span class="tag-new">1.4.317</span> Sem <code>failedStage</code> (ex.: <code>runtime_unavailable</code>), faça só o que a CLI imprimir.</li>
+<li><span class="tag-new">1.4.317</span> Faça o <code>/retro</code> no mesmo dia: a Run concluída é apagada ≈24 h depois da última atividade.</li>
 <li>O worker envia <code>worker_done</code> <strong>uma vez</strong>, com <code>--outcome</code> explícito. <code>succeeded</code> = terminou (os problemas vêm no corpo); valide o corpo contra o aceite.</li>
 <li>Para cada settlement: deixar a liberação automática agir (<code>autoReleaseAt</code>), manter aberto (<code>worker-keep-open</code>) ou liberar já (<code>worker-release</code>). Worktree nova com <code>keepOpenByDefault</code>: libere você.</li>
 <li><code>worker-release</code> → <code>retained / user_takeover</code> quer dizer que um humano mexeu na aba e que o Orca não a fecha. Observe workers pelo <code>worker-read</code>, não pela aba.</li>

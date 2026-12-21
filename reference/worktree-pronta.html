@@ -10,7 +10,7 @@
 <main>
 
 <header class="lesson">
-  <p class="kicker">Referência · Setup e permissões de worker (Orca 1.4.309, Claude Code 2.1.346)</p>
+  <p class="kicker">Referência · Setup e permissões de worker (conferida no Orca 1.4.317; Claude Code 2.1.346)</p>
   <h1>Worktree pronta: consulta rápida</h1>
   <p class="lede">O que uma worktree nova não traz, como o setup do Orca completa isso e como as permissões do worker se combinam. Lição: <a href="../lessons/0007-worktree-pronta-python.html">0007</a>. Script: <a href="../lab/0007/setup.sh"><code>lab/0007/setup.sh</code></a>.</p>
 </header>
@@ -30,7 +30,7 @@
 <div class="table-wrap">
 <table>
   <tr><th>Origem</th><th>Onde</th><th>Vale quando</th></tr>
-  <tr><td><code>orca.yaml</code> → <code>scripts.setup</code></td><td>Raiz do repo, commitado</td><td>Lido da revisão da worktree nova (precisa estar na base)</td></tr>
+  <tr><td><code>orca.yaml</code> → <code>scripts.setup</code></td><td>Raiz do repo, commitado</td><td>Lido da revisão da worktree nova (precisa estar na base). <span class="tag-new">1.4.317</span> Num <code>worker-start</code>, é pulado até você aprovar os comandos no Orca ou passar <code>--setup run</code></td></tr>
   <tr><td>Hook local</td><td>Settings → Repository</td><td>Imediato, sem commit. Sem escolha salva e hook preenchido: “Local only”</td></tr>
 </table>
 </div>

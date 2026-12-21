@@ -50,3 +50,6 @@
 - Falta um exemplo oficial de time multipapel (dev/teste/validação) no Orca. O site traz só depoimentos de usuários.
 - Bots no WSL: a doc não diz se a pasta do bot pode ficar no WSL nem como o `gh` do bot enxerga os repositórios do WSL. Confirmar na prática (lição 0006, passo 4).
 - Integração Orca Windows ↔ repositórios no WSL: falta confirmar como o CLI é exposto em sessões WSL (`ORCA_CLI_COMMAND`).
+- Guia embutido 1.4.317 (2026-12-21): cópias em `.sources/orca-1.4.317/` (guias, `help.txt` com o `--help` de 33 comandos, `trigger-options-github.json`). Para comparar versões: `diff -r .sources/orca-1.4.314 .sources/orca-1.4.317`.
+- [Releases do Orca](https://github.com/stablyai/orca/releases) e os PRs citados nelas
+  Fonte primária do que mudou por versão; a descrição do PR diz o antes e o depois. Use para: revisar as lições a cada atualização. Lidas: 1.4.315 a 1.4.317. Retenção de Runs: [PR #43322](https://github.com/stablyai/orca/pull/43322).

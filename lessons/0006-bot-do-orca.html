@@ -10,7 +10,7 @@
 <main>
 
 <header class="lesson">
-  <p class="kicker">Lição 0006 · Recurso novo (Bots, lançado como beta na 1.4.265)</p>
+  <p class="kicker">Lição 0006 · Bots (beta desde a 1.4.265) · conferida no Orca 1.4.317</p>
   <h1>O bot do Orca: um coordenador que tem casa</h1>
   <p class="lede">Até aqui, o coordenador do seu time era um Opus aberto num terminal: quando a sessão fecha, ele some. O Orca 1.4.265 trouxe os <strong>bots</strong>: agentes com nome, pasta, memória e caixa de entrada, que recebem pedidos de vários lugares e passam o código para workers. Esta lição mostra o que é um bot e põe o primeiro para rodar, só lendo.</p>
 </header>
@@ -95,7 +95,7 @@
 <ol>
   <li><strong>Ache a seção Bots.</strong> Com o Orca aberto, procure <strong>Bots</strong> na barra lateral. Se não aparecer, ligue em <strong>Settings → Bots → Enable bots</strong>.
     <details><summary>Resposta (abra depois de olhar)</summary>
-    <p>A doc diz que os bots vêm ligados por padrão.<a class="cite" href="#f1">[1]</a> O seu Orca está na 1.4.313, bem depois da 1.4.265 que os introduziu,<a class="cite" href="#f6">[6]</a> então a seção deve estar lá. Vale nota: Bots e Projetos aparecem lado a lado na barra lateral, mas um bot <strong>não</strong> é um projeto. Ele mora na própria pasta e chega aos seus projetos por workers.</p></details></li>
+    <p>A doc diz que os bots vêm ligados por padrão.<a class="cite" href="#f1">[1]</a> O seu Orca está na 1.4.317, bem depois da 1.4.265 que os introduziu,<a class="cite" href="#f6">[6]</a> então a seção deve estar lá. Vale nota: Bots e Projetos aparecem lado a lado na barra lateral, mas um bot <strong>não</strong> é um projeto. Ele mora na própria pasta e chega aos seus projetos por workers.</p></details></li>
 
   <li><strong>Crie o bot.</strong> <strong>+</strong> (New bot or group) → <strong>New bot</strong> → <strong>Start from scratch</strong>. Preencha:
     <div class="table-wrap"><table>
@@ -119,9 +119,9 @@ conectado. Não altere nada.</code></pre>
     <details><summary>Resposta (abra depois de ele responder)</summary>
     <div class="table-wrap"><table>
       <tr><th>O que procurar</th><th>O que a doc diz</th><th>Por que importa</th></tr>
-      <tr><td>Caminho da pasta</td><td>Um bot <em>“lives in a folder on one computer”</em><a class="cite" href="#f2">[2]</a></td><td><code>C:\…</code> (Windows) ou <code>/home/…</code> (WSL)? Define onde rodam os comandos dele, inclusive o <code>gh</code>.</td></tr>
+      <tr><td>Caminho da pasta</td><td>Um bot <em>“lives in a folder on one computer”</em><a class="cite" href="#f2">[2]</a></td><td><code>C:\…</code> (Windows) ou <code>/home/…</code> (WSL)? Define onde rodam os comandos dele, inclusive o <code>gh</code>. <span class="tag-new">1.4.317</span> <strong>No seu computador, é WSL:</strong> os bots que você criou estão em <code>/home/skinner/.orca/bots/&lt;nome&gt;/</code>.</td></tr>
       <tr><td>Arquivo de memória</td><td>O guia cita um <code>MEMORY.md</code>; a memória é arrumada toda noite, com <strong>Undo</strong><a class="cite" href="#f1">[1]</a><a class="cite" href="#f5">[5]</a></td><td>É o que sobrevive entre conversas. O coordenador do terminal não tem nada parecido.</td></tr>
-      <tr><td>Identidade</td><td><em>“Its soul, memory and abilities are plain files in its folder.”</em><a class="cite" href="#f2">[2]</a></td><td>O texto “Who it is and what it does” deve estar num desses arquivos.</td></tr>
+      <tr><td>Identidade</td><td><em>“Its soul, memory and abilities are plain files in its folder.”</em><a class="cite" href="#f2">[2]</a></td><td><span class="tag-new">1.4.317</span> O arquivo é o <code>SOUL.md</code>. Regra de trabalho (“sempre faça X”) vai nele; o <code>MEMORY.md</code> guarda só fatos.<a class="cite" href="#f7">[7]</a></td></tr>
       <tr><td><code>bot connectors</code></td><td>Mostra, por serviço, a ferramenta, em nome de quem age e se está conectado<a class="cite" href="#f5">[5]</a></td><td>Deve vir sem nada conectado. Slack, GitHub e Linear exigem login no Orca Cloud.<a class="cite" href="#f3">[3]</a></td></tr>
     </table></div>
     <p>Cole aqui o caminho e a lista de arquivos: eu registro nas notas do curso e na referência.</p></details></li>
@@ -191,6 +191,7 @@ seguiria e quais comandos do Orca usaria? Só descreva, não execute.</code></pr
   <li id="f4"><code>orca-ide skills get orca-cli --reference automations</code> (1.4.309; conferido de novo na 1.4.314), seção <em>Bot automations and events</em>. Cópias em <code>.sources/orca-1.4.309/</code> e <code>.sources/orca-1.4.314/</code>.</li>
   <li id="f5"><code>orca-ide skills get orca-cli --reference bots</code> (1.4.309). Na 1.4.314, essa referência virou um índice curto com as duas regras de identidade, e os detalhes foram para guias por tópico (<code>slack</code>, <code>google</code>, <code>items</code>, <code>takeover</code>). A regra “código vai para <code>--worktree new-child</code>” passou para o guia de orquestração (<em>Recipe</em>). Cópias em <code>.sources/orca-1.4.309/</code> e <code>.sources/orca-1.4.314/</code>.</li>
   <li id="f6"><a href="https://github.com/stablyai/orca/releases/tag/v1.4.265">Release v1.4.265</a>: “Introducing Orca Bots (Beta)”, 19 de novembro.</li>
+  <li id="f7">Pastas em <code>~/.orca/bots/</code>, lidas em 2026-12-21, e PR <a href="https://github.com/stablyai/orca/pull/75355">#75355</a> (1.4.317), “route owner standing rules to SOUL.md instead of MEMORY.md”.</li>
 </ol>
 
 <nav class="lesson-nav" data-course="0006" data-root="../"></nav>
