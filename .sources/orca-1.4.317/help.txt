@@ -1,0 +1,1055 @@
+##### orca orchestration --help
+orca orchestration
+
+Usage: orca orchestration <command> [options]
+
+Commands:
+  run-create         Create and bind a lightweight orchestration Run
+  run-use            Resume coordinating a Run
+  run-current        Show the Run bound to this coordinator
+  run-list           List lightweight orchestration Runs
+  run-show           Show one lightweight orchestration Run
+  send               Send an inter-agent message
+  check              Check this agent's messages
+  reply              Reply to a message
+  inbox              Show messages across (or for) recipients
+  task-create        Create an orchestration task
+  task-list          List orchestration tasks
+  task-update        Update a task status or passive worker note
+  worker-start       Start one supervised worker on the Run home or a connected Orca server
+  worker-show        Inspect one supervised worker Dispatch
+  worker-read        Read bounded output from one supervised worker
+  worker-stop        Fence one Dispatch and stop its supervised agent terminal and its helpers
+  deny               Deny a worker's permission prompt with a reason; the worker carries on
+  worker-abandon     Fence a worker without claiming its process stopped
+  worker-release     Release the terminal of one settled supervised worker
+  worker-keep-open   Keep a worker open after it finishes
+  worker-list        List supervised worker terminal resource accounting
+  dispatch           Dispatch a task to a terminal
+  request-show       Ask whether one orchestration mutation request already took effect
+  dispatch-show      Show dispatch context for a task
+  brief              Print the full dispatch brief (preamble and task) for a Dispatch
+  ask                Ask the coordinator a question; Orca wakes you with the answer
+  gate-create        Create a decision gate blocking a task
+  gate-resolve       Resolve a pending decision gate
+  gate-list          List decision gates
+  reset              Reset one explicit orchestration state scope
+
+Run `orca orchestration <command> --help` for command-specific usage.
+##### orca orchestration run-create --help
+orca orchestration run-create
+
+Usage: orca orchestration run-create --objective <text> [--from <handle>] [--retry-request <id>] [--json] [--full]
+
+Create and bind a lightweight orchestration Run
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --objective
+  --from <handle>        Caller handle (optional; defaults to the current chat session or ORCA_TERMINAL_HANDLE)
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  A Run is a namespace and home inbox. It never schedules or places workers. worker-start --spec creates one when none is bound; use run-create for Task graphs or a new goal.
+  --retry-request is only for exact recovery after an unknown mutation result.
+##### orca orchestration task-create --help
+orca orchestration task-create
+
+Usage: orca orchestration task-create (--spec <text> | --spec-file <path|->) [--task-title <text>] [--display-name <text>] [--deps <json_array>] [--parent <task_id>] [--run <run_id>] [--from <handle>] [--retry-request <id>] [--json] [--full]
+
+Create an orchestration task
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --spec
+  --spec-file <path|->  Read the spec from a file or stdin
+  --task-title <text>  Concise title for the orchestration task
+  --display-name <text> UI label shown for dispatched worker rows
+  --deps
+  --parent
+  --run
+  --from <handle>        Caller handle (optional; defaults to the current chat session or ORCA_TERMINAL_HANDLE)
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --full                 Print the full record Orca returned instead of the concise view
+##### orca orchestration task-list --help
+orca orchestration task-list
+
+Usage: orca orchestration task-list [--status <status>] [--ready] [--brief] [--run <run_id>] [--from <handle>] [--json] [--full]
+
+List orchestration tasks
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --status
+  --ready
+  --brief
+  --run
+  --from <handle>        Caller handle (optional; defaults to the current chat session or ORCA_TERMINAL_HANDLE)
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  Rows show id, status, and title; --full adds each spec and result, where --brief collapses whitespace and caps each spec at 160 characters.
+##### orca orchestration task-update --help
+orca orchestration task-update
+
+Usage: orca orchestration task-update [--id <task_id>] (--status <status> [--result <text>] | --note <text> | --note-file <path|->) [--run <run_id>] [--from <handle>] [--dispatch-capability <token>] [--retry-request <id>] [--json] [--full]
+
+Update a task status or passive worker note
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --id <id>             Identifier for a target item or permission
+  --status
+  --result
+  --note
+  --note-file
+  --run
+  --from <handle>        Caller handle (optional; defaults to the current chat session or ORCA_TERMINAL_HANDLE)
+  --dispatch-capability
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  Status never wakes: put where your work stands on your item (bot) or task (worker), and read theirs there. To answer an agent waiting on you, whether accepting or reporting the result, reply to its message (orca orchestration reply --id <msg>); to make one act, or to pass on your owner's decision or an instruction, send a question or handoff (--item <n> only for the recipient's item it is about). When you answer agent mail, answer only what it asks (you can reply to the same message id again with a later result); never send acknowledgements or thanks; write plain sentences with normal spacing. A worker's is task-update --note; a bot's is its item (orca bot item comment). An active worker's --type status (the default) to its own coordinator is recorded there too and wakes no one, unless it carries --thread-id.
+  --note (<= 500 chars, active workers only, omit --id) records passive progress on your active Dispatch without changing status; coordinators update --status with --id.
+  Valid --status values: pending, ready, dispatched, completed, failed, blocked.
+  To cancel a Task, stop or abandon its worker, then set --status failed --result cancelled; a later worker-start --retry-of reopens it.
+##### orca orchestration worker-start --help
+orca orchestration worker-start
+
+Usage: orca orchestration worker-start (--task <task_id> | --spec <text> | --spec-file <path|->) [--keep-open] [--on <saved-environment>] [--worktree <current|selector|new-child|new-top-level>] (--agent <agent> | --terminal <handle>) [--task-title <text>] [--deps <json_array>] [--parent <task_id>] [--model <id>] [--effort <level>] [--name <name>] [--repo <selector>] [--base-branch <ref>] [--display-name <text>] [--comment <text>] [--setup <run|skip|inherit>] [--retry-of <dispatch_id>] [--timeout-ms <n>] [--run <run_id>] [--from <handle>] [--retry-request <id>] [--item <n>] [--for <message_id>] [--json] [--full]
+
+Start one supervised worker on the Run home or a connected Orca server
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --task
+  --spec
+  --spec-file <path|->  Read the spec from a file or stdin
+  --keep-open            Stay open after the worker finishes
+  --task-title <text>    Concise title for an orchestration task
+  --deps
+  --parent
+  --on
+  --worktree <selector>  Worktree selector such as identity:<identity>, id:<repo-id>::<path>, folder:<id> (where the command takes folder workspaces), name:<displayName>, branch:<branch>, issue:<number>, path:<path>, or active/current
+  --name <name>          Name for the new worktree or automation
+  --repo <selector>      Repo selector such as id:<id>, name:<name>, or path:<path>
+  --base-branch <ref>    Base branch/ref to create the worktree from
+  --display-name <name>  Override the Orca display name
+  --comment <text>       Comment stored in Orca metadata
+  --setup run|skip|inherit Setup policy for repo-defined setup hooks
+  --agent <id>          Launch a known TUI agent in the first terminal
+  --model <id>          Provider model id for a new agent launch
+  --effort <level>      Reasoning effort for the selected model
+  --terminal <handle>  Runtime-issued terminal handle
+  --retry-of <dispatch_id> Retry a failed Dispatch in its workspace unless --worktree or --terminal is set
+  --timeout-ms <ms>     Maximum wait time before timing out
+  --run
+  --from <handle>        Caller handle (optional; defaults to the current chat session or ORCA_TERMINAL_HANDLE)
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --item
+  --for <message_id>     Link the worker to a question you are starting it to answer
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  --item <n> (from a bot's own chat) links the worker to that item and moves your own item to In progress, unless it still asks your owner a question (it stays Needs you); another bot's item keeps its status. It can't be combined with --on. Link every worker you start for an item, reviewers included.
+  --for <message id> links the worker to a question you took and are starting it to answer. The start never fails on it: the receipt says when the question could not be linked, and why.
+  With --spec and no bound Run, a coordinator gets a new Run bound to it, named after the Task title; the receipt names the Run it created or joined.
+  Current and existing worktrees never rerun setup; a fresh agent terminal is created unless --terminal is explicit.
+  When reusing --terminal, omit --worktree to start in that terminal's own workspace; current means the coordinator worktree.
+  Reusing a settled worker's terminal with --terminal before its autoReleaseAt cancels that automatic release; after it, the start is refused while the release runs.
+  A terminal the user kept open takes --terminal work and stays kept open.
+  --agent takes an Orca agent id enabled on the worker server, such as claude, codex, copilot, cursor, antigravity, dsh, muse, zcode, opencode, or opencode2.
+  --model supports Claude, Codex, Copilot, Cursor, Antigravity, Grok, and Muse opaque provider model ids; --effort requires --model. OMP also takes its model roles and selectors (such as @worker or provider/model:level), with --effort as its thinking level. Neither can combine with --terminal. OpenCode model selection requires an existing worktree, a verified execution-host CLI, and an available model, with optional --effort (none, minimal, low, medium, high, xhigh, max, default; terminal non-default effort requires OpenCode 2.x). Pi takes a provider/id --model and maps --effort to its --thinking level (off, minimal, low, medium, high, xhigh, max). DeepSeek Harness (dsh) takes a provider/model or bare model id and optional --effort in Chat mode. Other agents, including zcode, launch with the model from their own config.
+  Finished workers close on their own unless started with --keep-open; a worker started in a new worktree (new-child or new-top-level) is kept open when the receipt says keepOpenByDefault, so release it when no one will use its chat.
+  New worktrees use agent-first creation; without --setup, setup runs only when the project runs it by default, and setup that includes shared orca.yaml commands is skipped until they are approved for the repository (approve them in Orca or pass --setup run). Repository start-immediately runs setup beside the agent; wait-for-setup gates agent readiness and task input.
+  New worktrees without --name get the name Orca gives an unnamed workspace; the receipt names it. Servers older than this change still require --name.
+  Creation flags (--name, --repo, --base-branch, --display-name, --comment, --setup) are rejected for current/existing worktrees. Use exact --repo on the selected server; project/host convenience routing remains on worktree create.
+  Without --on a start never picks a server: it runs on the Orca this command reaches. That is this machine unless --environment, ORCA_ENVIRONMENT or a pairing code selects another; --environment local pins it here. To find the server a project is set up on, run `orca project setups --environment <id>` for each server `orca host list` prints.
+  How the worker runs follows the user's own setting for new agent tabs; there is no flag for it and no caller needs to ask. A dispatch the setting cannot apply to still starts, so the placement, agent, and launch options passed here are always the ones honoured.
+  Drive every worker the same way whichever way it was started: the same orchestration verbs, the same handle. Mail, dispatch, worker-show, worker-read and the whole lifecycle behave identically. The start receipt records which one ran, for operators and telemetry.
+  Not every worker has a terminal. Read output with worker-read --source auto or --source transcript, which always work; --source terminal is refused when there is none, and orca terminal verbs do not accept every worker handle. Nothing above needs you to know which kind you have — the orchestration verbs cover all of them.
+  --on selects only the worker server; the Run and this command remain on the current Orca server.
+  With --on, use an exact remote selector, new-child or new-top-level (new-child and new-top-level need a remote --repo); new-child nests the server worktree under your workspace, or starts it top-level with a warning when that server is too old to nest across machines. Remote current is invalid.
+  --retry-of needs --task naming the failed Task (--spec creates a new one). Without --worktree or --terminal, it reuses the retried Dispatch's workspace on the same machine (failing if that workspace is gone or unrecorded); repeat the same --on to retry on that computer, or pass --worktree to retry on a different machine (without --terminal, --agent defaults from the retried Dispatch, and --model/--effort carry over as a unit when neither is passed and supported on the retry target).
+  Retrying a remote-owned Dispatch here keeps only --agent, not --model or --effort, because this Orca stores no start options for server-owned workers.
+  --spec-file reads the spec from a file (relative to the current directory) or stdin (-) on this machine, so quotes and backticks need no shell escaping.
+  --keep-open keeps the worker open after it finishes, as worker-keep-open does right after start.
+  The call exits 0 for ready, and in the concise view for a start whose turn was not yet observed (--full exits 1 for anything but ready). Failed or outcome_unknown exits 1 and JSON includes stage/failedStage, setup, effects, residualResources, and recovery commands when needed.
+##### orca orchestration worker-list --help
+orca orchestration worker-list
+
+Usage: orca orchestration worker-list [--run <run_id>] [--terminal-state <active|reclaimable|retained|release_pending|release_unknown|released>] [--include-remote] [--on <server>] [--cursor <cursor>] [--limit <1-100>] [--json] [--full]
+
+List supervised worker terminal resource accounting
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --run
+  --terminal-state <state> Terminal accounting filter: active, reclaimable, retained, release_pending, release_unknown, or released
+  --include-remote      Include connected-server worker observations
+  --on
+  --cursor <cursor>      Opaque page cursor copied from nextCursor
+  --limit <n>            Maximum number of rows to return
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  Terminal state is process accounting and is reported separately from Task status; a completed Task can still own a live terminal.
+  A reclaimable worker with resource.autoReleaseAt is released automatically at that time unless it is reused with worker-start --terminal or kept open (worker-keep-open, worker-start --keep-open, or the user).
+  Context-only Dispatches created by orchestration dispatch are included as unsupervised with terminal state retained.
+  Returns at most 100 local rows, newest first, by default; --include-remote adds connected-server observations when the host supports fleet listing. Continue with the opaque nextCursor value unchanged.
+  Without --run the list is scoped to the Run bound to the calling terminal, and to every Run when there is no binding; the receipt reports which in scope.source (flag, bound, or all).
+  --on <server> lists that paired server's own workers for your Run there (or all of them without a Run), paged with its own cursor.
+##### orca orchestration worker-show --help
+orca orchestration worker-show
+
+Usage: orca orchestration worker-show --dispatch <dispatch_id> [--json] [--full]
+
+Inspect one supervised worker Dispatch
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --dispatch
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  A Dispatch created by orchestration dispatch is shown as unsupervised and reports the exact adopted terminal when its identity is still provable.
+  observation.agentWait names a worker parked on a prompt only a human can answer, with the evidence that proved it (hook, prompt-text, or title). Null means Orca looked and found no wait. An absent field means it never looked — an older host, an unverifiable worker identity, an unreadable pane, or an agent probe that did not answer in time — and never means the worker is not waiting. A waiting worker is healthy, not failed.
+##### orca orchestration worker-read --help
+orca orchestration worker-read
+
+Usage: orca orchestration worker-read --dispatch <dispatch_id> [--source <auto|transcript|terminal>] [--cursor <cursor>] [--limit <n>] [--json] [--full]
+
+Read bounded output from one supervised worker
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --dispatch
+  --source
+  --cursor <cursor>      Opaque cursor returned by a previous worker-read page
+  --limit <n>            Maximum number of rows to return
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  The default auto source uses an exact hook-reported transcript when available and otherwise returns labeled terminal output.
+  A Dispatch created by orchestration dispatch reads from its adopted terminal with worker status unsupervised.
+  Output stays readable after the terminal is released, including an automatic release after worker_done.
+  A returned cursor is pinned to the exact source; start a fresh read if Orca reports source_changed.
+##### orca orchestration worker-stop --help
+orca orchestration worker-stop
+
+Usage: orca orchestration worker-stop --dispatch <dispatch_id> [--retry-request <id>] [--json] [--full]
+
+Fence one Dispatch and stop its supervised agent terminal and its helpers
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --dispatch
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  A Dispatch created by orchestration dispatch is fenced without closing its unsupervised terminal process.
+  A worker attached with worker-start --terminal to a terminal that start did not create is fenced and its terminal stays open; to stop it, run terminal close --terminal <handle> with the handle from worker-show.
+  processAction closed_agent_terminal means Orca issued the close (do not also run terminal close); stop_unknown exits 1 and may still report it when the agent exit was not proven.
+  Also stops every helper it started and theirs, listed in helpers; a helper the user kept open is listed and keeps running.
+  Also closes the startup tabs its start opened, the setup terminal once setup has finished (a failed setup stays open), and terminals its agent created without --keep-open; a setup still running keeps running.
+  Never deletes the worktree or touches unrelated processes.
+##### orca orchestration worker-release --help
+orca orchestration worker-release
+
+Usage: orca orchestration worker-release --dispatch <dispatch_id> [--retry-request <id>] [--json] [--full]
+
+Release the terminal of one settled supervised worker
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --dispatch
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  Post-completion cleanup for a settled (succeeded or failed) worker; closes only the exact coordinator-owned agent terminal of that worker.
+  A settled Dispatch created by orchestration dispatch has no owned terminal resource and is reported retained without process action.
+  worker-read afterwards reads the worker's own transcript or chat history while it still exists; a worker with none, or whose original is gone, reads as no longer available.
+  Also closes the startup tabs the worker's start opened, the setup terminal once setup has finished (a failed setup stays open), and terminals its agent created without --keep-open; a setup still running keeps running.
+  Never closes reused or pre-existing terminals, terminals the user kept open, or unproven identities.
+  Idempotent: repeating the call reports already_released. Only release_unknown exits 1; retained, release_pending, and already_released exit 0.
+  On a runtime that advertises orchestration.worker-auto-release.v1, an accepted worker_done already schedules this release about 2 minutes later (autoReleaseAt in worker-show and worker-list); call it only to release sooner or to clear a worker-keep-open. Chat workers follow autoReleaseAt too. autoReleaseAt is absent while its agent works again, and set afresh when it next goes idle.
+##### orca orchestration worker-keep-open --help
+orca orchestration worker-keep-open
+
+Usage: orca orchestration worker-keep-open --dispatch <dispatch_id> [--retry-request <id>] [--json] [--full]
+
+Keep a worker open after it finishes
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --dispatch
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  Records a durable user-requested exception; a later explicit worker-release clears it and releases the terminal.
+  Cancels the automatic release an accepted worker_done schedules; it also works on an active worker, before it reports.
+  For a worker on a connected server, the retain is recorded on that server when it supports automatic release.
+  A settled Dispatch created by orchestration dispatch has no owned terminal resource and is reported retained without process action.
+  Performs no process or filesystem action.
+##### orca orchestration check --help
+orca orchestration check
+
+Usage: orca orchestration check [--terminal <handle>] [--run <run_id>] [--ack <delivery_id>] [--unread | --peek | --all] [--types <type,...>] [--format] [--wait] [--timeout-ms <n>] [--retry-request <id>] [--json]
+  default: return the bound Run's oldest unread FIFO batch and mark it handled.
+  --ack: optional; acknowledges a batch from an older Orca that does not mark it.
+  --peek: return only unread messages without marking them read.
+  --all: return recent messages for the handle; does not mark read.
+  --wait: block until a matching message arrives or --timeout-ms expires.
+          Emits JSON keepalive lines to stderr every 15s so the caller can
+          tell the process is alive. `_keepalive` is unrelated to heartbeat
+          messages; `_heartbeat` remains as a deprecated compatibility alias.
+          Filter with `jq "select(._keepalive|not)"` when merging streams.
+
+Check this agent's messages
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --terminal <handle>  Runtime-issued terminal handle
+  --run
+  --ack
+  --unread
+  --peek
+  --all
+  --types
+  --format               Also render the returned rows as local text
+  --wait
+  --timeout-ms <ms>     Maximum wait time before timing out
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  On Windows PowerShell, quote comma-separated type filters, e.g. --types "worker_done,escalation".
+  --types is the wake condition for --wait; a returned Delivery is always the whole FIFO batch, so it is never filtered by type. Without --wait it has no effect on consuming checks. Only --peek and --all filter their rows.
+  --format renders the returned rows as local text only; it never writes to another terminal.
+  A consuming check marks the batch it returns as handled, so the next check returns newer mail; no --ack is needed. Several --wait calls may wait on one inbox; waiting reserves nothing, listeners woken by the same arrival get the same Delivery, and --ack of a handled Delivery is a no-op. Consuming checks belong to the agent itself. A script that only watches the inbox must use --peek (including --peek --wait) and must never --ack, or it takes mail the agent never sees. If a check response was lost, rerun it with the --retry-request it printed to get the same batch. To find mail after losing context, run orca orchestration inbox --terminal <mailbox> --limit <n> --full and name the mailbox: run:<run_id> for a coordinator's bound Run, or dispatch:<dispatch_id> for a worker, including mail it read before it bound a helper Run.
+##### orca orchestration inbox --help
+orca orchestration inbox
+
+Usage: orca orchestration inbox [--limit <n>] [--terminal <handle>] [--run <run_id>] [--full] [--json]
+
+Show messages across (or for) recipients
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --limit <n>            Maximum number of rows to return
+  --terminal <handle>  Runtime-issued terminal handle
+  --run
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  Rows preview each body in 200 characters and keep only payload ids; --full prints them whole.
+  With --json, result.messages[] uses from and optional to. The from field omits the dispatch: prefix. With --full --json, read from_handle and optional to_handle for the original handles.
+  Without --terminal or --run it lists every mailbox on this Orca. --run <run_id> keeps all mail in that Run, including mail to its workers; --terminal run:<run_id> keeps only the coordinator mailbox.
+##### orca orchestration send --help
+orca orchestration send
+
+Usage: orca orchestration send --subject <text> [--to <run:id|dispatch:id|bot:name|legacy_handle>] [--interrupt | --delivery <queue|immediate>] [--for <message_id>] [--chat <id|new> | --item <n> [--file <path>]...] [--on <server> | --on-client <computer>] [--run <run_id>] [--from <handle>] [--body <text> | --body-file <path|->] [--type <type>] [--priority <level>] [--thread-id <id>] [--payload <json>] [--task-id <id>] [--dispatch-id <id>] [--outcome <succeeded|failed>] [--files-modified <csv>] [--report-path <path>] [--phase <text>] [--retry-request <id>] [--json] [--full]
+
+Send an inter-agent message
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --to <address>         Recipient: run:<id>, dispatch:<id>, bot:<name>, @group, term_..., or orca_session_id:... (workers default to coordinator)
+  --chat <id|new>        With --to bot:<name>, land in that chat, or new to start one, which needs --type handoff or --type question (default: Home Chat)
+  --item <n>             With --to bot:<name>, target the chat owning item <n>; with a finished dispatch, start a follow-up for it
+  --for <message_id>     With --to dispatch:<id>, link the worker to a question you are directing it to answer
+  --file <path>          With --to bot:<name> --item <n>, send this file too (repeatable; not with --type status)
+  --on <server>          Mail a terminal, chat agent or bot:<name> on a paired Orca server (do not use --environment)
+  --on-client <computer> Mail a bot on a paired computer
+  --run <run_id>         Run ID when not inferred from caller or recipient
+  --from <handle>        Caller handle (optional; defaults to the current chat session or ORCA_TERMINAL_HANDLE)
+  --subject <text>       Message subject (required)
+  --body <text>          Message body text
+  --body-file <path|->   Read message body from a file or stdin (avoids shell quoting)
+  --type <type>          status (default, except --to bot:<name> without --on or --on-client, which needs an explicit --type handoff, question or status), dispatch, worker_done, merge_ready, escalation, handoff, decision_gate, or question
+  --priority <level>     Message priority: normal, high, or urgent
+  --thread-id <id>       Thread or parent message ID
+  --payload <json>       Raw structured payload JSON (prefer --task-id/--dispatch-id/--outcome)
+  --task-id <id>        Task id to include in orchestration payload JSON
+  --dispatch-id <id>    Dispatch id to include in orchestration payload JSON
+  --dispatch-capability <token> Dispatch capability token (legacy hosts)
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --outcome <result>     Required with --type worker_done: succeeded or failed
+  --files-modified <csv> Comma-separated files for orchestration payload JSON
+  --report-path <path>  Report path to include in orchestration payload JSON
+  --phase <text>        Worker phase to include in orchestration payload JSON
+  --interrupt            Send as an interrupt-style input when supported
+  --delivery <queue|immediate> Default: queue; immediate refuses busy, held, or settled local workers
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  Status never wakes: put where your work stands on your item (bot) or task (worker), and read theirs there. To answer an agent waiting on you, whether accepting or reporting the result, reply to its message (orca orchestration reply --id <msg>); to make one act, or to pass on your owner's decision or an instruction, send a question or handoff (--item <n> only for the recipient's item it is about). When you answer agent mail, answer only what it asks (you can reply to the same message id again with a later result); never send acknowledgements or thanks; write plain sentences with normal spacing. A worker's is task-update --note; a bot's is its item (orca bot item comment). An active worker's --type status (the default) to its own coordinator is recorded there too and wakes no one, unless it carries --thread-id.
+  To answer a worker question, use orchestration reply --id <msg_id> --body <text> with the same Orca CLI executable.
+  Group addresses (@all, @idle, @codex, ...) reach the live Dispatches of your own Run; a sender in no Run must use run:<id> or dispatch:<id>. @worktree:<id> names one workspace.
+  Run groups exclude their owning coordinator; send to run:<id> to raise something with yours. Nested coordinators receive group mail in their child Run mailbox; @worktree:<id> includes workspace coordinators. On Windows PowerShell, quote group addresses such as --to "@all" or --to "@worktree:<id>".
+  --to bot:<name> (or bot:<id>) mails another bot on this computer with --type handoff (it takes over), --type question (it answers you by mail) or --type status. A bot's status to a bot on this computer (another bot or its own other chat) is recorded on an item instead of delivered, so it wakes no one: the item --item names, else the one linking your worker, else the item request that woke your turn, else your chat's one open item; it is refused, with nothing sent, while the other bot waits on your answer (24 hours after its question or handoff to you, unless the item it is about is closed), so you answer with orchestration reply --id <msg>, which wakes it. A question or handoff can take more than one reply (an acceptance, then the result), and each wakes the asker (an older Orca still delivers it as mail, and the receipt says Sent); `orca bot list` prints each command. It carries whom your turn is for, and the bot takes it whoever that is: every bot runs as your owner.
+  With --to bot:<name>, --chat <id> (from `orca bot chats`) lands it in that chat of the bot instead of its Home Chat, and --chat new starts a new chat on the bot for a handoff or question, titled from --subject. Without --chat it lands in the Home Chat, whoever your turn is for. All three work for your own bot too; only the chat you send from is refused, and nothing is sent.
+  Mail about one of a bot's items goes to the chat that owns it: --item <n> with --to bot:<name> (yours too) lands it there, or in the Home Chat once that chat is gone. --file <path> (repeat it) sends files with it (not with a bot's --type status, which refuses --file), copied to that bot's computer. With --to dispatch:<id> of a worker that has finished, --item <n> starts its follow-up for that item, as worker-start --item does, so its report names the item.
+  worker_done is an exact-Dispatch signal and cannot target groups; omit --to to use the Dispatch's Run mailbox. worker_done requires --outcome succeeded or --outcome failed. failed means only that the worker could not finish (e.g. no access to the repo); finished work is succeeded even when results are bad (e.g. tests found bugs), with the problems listed in the body.
+  From a worker, an omitted recipient defaults to its coordinator, also after it finished; mail sent after finishing, worker_done included, leaves the finished task unchanged.
+  Use --to dispatch:<id> for attempt-specific coordinator guidance; Orca durably relays it to a connected worker server.
+  With --to dispatch:<id> (not --on, --on-client, or lifecycle --type values, which refuse --for), --for <message id> links the worker to a question you took and are directing it to answer (both follow-ups to a finished worker and mail to a running one). A valid dispatch send still goes through if the question cannot be linked; the receipt says why.
+  Add --interrupt to stop a busy worker's current turn so the message is its next input; if that worker can't be interrupted it arrives as normal mail, and the receipt says which.
+  Add --delivery immediate (default: queue) to refuse busy, held, or settled local workers immediately instead of queuing behind an active turn or starting a follow-up.
+  A worker_done with the active task/dispatch IDs completes that task only from the dispatched pane. When stable pane identity is unavailable, the sender handle must exactly match the dispatch assignee; injected preambles include the correct --from value.
+  Prefer --task-id/--dispatch-id/etc. over raw --payload JSON in worker commands; PowerShell strips JSON quotes easily.
+  Single-quote --body, --subject, --question and --note to keep backticks and $() literal. In fish, double literal backslashes first. Write an apostrophe as '\'' in Bash, zsh or fish. In PowerShell double each apostrophe, including curly ones ('I''m ready' or 'I’’m ready'). In cmd.exe use double quotes for simple values, as in --subject "Blocked" --body "Need access", --question "Which host?" or --note "In progress". For embedded quotes or trailing backslashes in Windows PowerShell 5.1 or cmd.exe, or % or ! in cmd.exe, put the text in a file and pass --body-file <path> or --note-file <path>. Keep subjects and questions simple.
+  For a long or multi-line body, write it to a file and pass --body-file <path> (or - for stdin); the CLI reads it on this computer, so no shell quoting applies.
+  --on <server> mails a terminal, chat agent or bot on a paired server (--to term_…, orca_session_id:… or bot:<name>). Your own Orca carries it, and replies come back to your own check. From an agent, --environment runs the command on that server and delivers no mail.
+  --on-client <computer> mails a bot on a computer paired to this Orca (--to bot:<id>), as `orca bot list` or its mention in your chat names it; its reply comes back to your own check. Until that computer's owner turns on always-allow (Settings → Bots → Messages from other computers there), each send asks the owner. The send fails at once if Orca cannot identify that computer.
+##### orca orchestration ask --help
+orca orchestration ask
+
+Usage: orca orchestration ask (--question <text> | --resume <message_id>) [--to <run:id>] [--run <run_id>] [--options <csv>] [--wait] [--timeout-ms <n>] [--from <handle>] [--retry-request <id>] [--json] [--full]
+
+Ask the coordinator a question; Orca wakes you with the answer
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --to
+  --run
+  --question
+  --resume
+  --dispatch-capability
+  --options
+  --wait
+  --timeout-ms <ms>     Maximum wait time before timing out
+  --from <handle>        Caller handle (optional; defaults to the current chat session or ORCA_TERMINAL_HANDLE)
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  From a worker, a new question goes to its coordinator and ask returns at once: end your turn, and Orca wakes you with the answer as mail. A worker that already finished waits for the answer instead. --wait and --resume block until the answer instead; --timeout-ms accepts 1 to 1800000 ms per wait (default 600000 = 10 minutes, max 30 minutes), and a timeout leaves the question pending.
+##### orca orchestration approve --help
+orca orchestration approve
+
+Usage: orca orchestration approve --dispatch <dispatch_id> --prompt <approval_id> --reason <text> [--from <handle>] [--retry-request <id>] [--json] [--full]
+
+Allow a worker's permission prompt with a reason, when the user lets coordinators approve
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --dispatch
+  --prompt <text>        Prompt text for agent-backed commands
+  --reason
+  --from <handle>        Caller handle (optional; defaults to the current chat session or ORCA_TERMINAL_HANDLE)
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  Refused unless the user turned on Let coordinators approve worker permission prompts in Orca's settings on the machine running the worker; the escalation shows this command only then.
+  The user still sees Allow and Deny; the first answer wins. A prompt the worker's agent lets only a person approve is refused and stays with the user.
+  Orca picks the prompt's own allow-once option, never a standing rule.
+##### orca orchestration deny --help
+orca orchestration deny
+
+Usage: orca orchestration deny --dispatch <dispatch_id> --prompt <approval_id> --reason <text> [--from <handle>] [--retry-request <id>] [--json] [--full]
+
+Deny a worker's permission prompt with a reason; the worker carries on
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --dispatch
+  --prompt <text>        Prompt text for agent-backed commands
+  --reason
+  --from <handle>        Caller handle (optional; defaults to the current chat session or ORCA_TERMINAL_HANDLE)
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --full                 Print the full record Orca returned instead of the concise view
+
+Notes:
+  The approval id is in the escalation that reported the prompt. Agents can allow one only with orchestration approve, when the user allows it.
+  Orca picks the prompt's own refuse-once option, never a standing rule or a stop, and refuses when there is none.
+  When the agent's prompt takes no message, the reason reaches the worker as its next mail.
+##### orca automations --help
+orca automations
+
+Usage: orca automations <command> [options]
+
+Commands:
+  list               List scheduled Orca automations
+  show               Show one Orca automation
+  create             Create a scheduled Orca automation
+  watch-pr           Wait on a pull request until its next step is due
+  edit               Edit an Orca automation
+  trigger-options    List the events a bot automation can start on
+  remove             Remove an Orca automation and its run history
+  run                Run an Orca automation now
+  cancel-run         Cancel an automation run Orca still shows as running
+  runs               List automation run history
+
+Run `orca automations <command> --help` for command-specific usage.
+##### orca automations create --help
+orca automations create
+
+Usage: orca automations create --name <name> (--trigger <preset|cron|rrule> | --on "<source>.<event> ..."... | --once --by <time> with --bot) --prompt <text> (--provider <agent> [--setup run|skip] [--repo <selector>|--workspace <selector>|--project <id-or-name> [--host <host>]|--project-host-setup <id>] | --bot <name> [--agent <agent> [--model <id>] [--effort <level>]] [--runs-in new|chat|chat:<id>] [--results-to chat|thread|owner|none|channel:<channel>] [--once [--by <time>]] [--item <n>]) [--precheck <command>] [--json]
+
+Create a scheduled Orca automation
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --item
+  --name <name>          Name for the new worktree or automation
+  --prompt <text>        Prompt text for agent-backed commands
+  --provider <agent>     Agent id such as codex, claude, or antigravity
+  --extra-agent-args=<args> Extra agent arguments for fresh runs; empty clears
+  --bot
+  --agent <id>          Launch a known TUI agent in the first terminal
+  --model <id>          Provider model id for a new agent launch
+  --effort <level>      Reasoning effort for the selected model
+  --runs-in
+  --results-to
+  --on
+  --once
+  --by
+  --precheck
+  --precheck-timeout
+  --repo <selector>      Repo selector such as id:<id>, name:<name>, or path:<path>
+  --workspace <selector> Existing worktree selector for automation runs
+  --project
+  --host
+  --project-host-setup
+  --source-context <json|null> Explicit TaskSourceContext for automation task/provider data
+  --workspace-mode <mode> existing or new-per-run
+  --base-branch <ref>    Base branch/ref to create the worktree from
+  --setup run|skip|inherit Setup policy for repo-defined setup hooks
+  --trigger <schedule>   Automation schedule preset, cron, or RRULE
+  --schedule <schedule>  Alias for --trigger
+  --time <HH:MM>        Time used with daily/weekdays/weekly presets
+  --day <0-6>           Day used with weekly preset, Sunday=0
+  --timezone <tz>       IANA timezone its times are in on every host (default: host clock)
+  --enabled              Enable the automation
+  --disabled             Disable the automation
+  --reuse-session        Reuse the previous live session for existing-workspace runs
+  --fresh-session        Disable session reuse for future runs
+  --missed-run-grace-minutes <n> Missed-run grace window
+
+Notes:
+  --trigger accepts a preset: hourly, daily, weekdays or weekly (--time HH:MM, default 09:00; --day 0-6 for weekly, default 1 = Monday), e.g. --trigger daily --time 08:30. Or a 5-field cron expression, e.g. --trigger "*/10 * * * *" (every 10 minutes) or "0 9 * * 1-5" (weekdays at 9:00). Or an RRULE: FREQ=HOURLY with BYMINUTE (FREQ=HOURLY;BYMINUTE=15), FREQ=DAILY with BYHOUR and BYMINUTE (FREQ=DAILY;BYHOUR=9;BYMINUTE=0), or FREQ=WEEKLY with BYDAY, BYHOUR and BYMINUTE (FREQ=WEEKLY;BYDAY=MO,WE;BYHOUR=9;BYMINUTE=0), with no RRULE: prefix, DTSTART, UNTIL or COUNT. Times are the host's local time unless --timezone names a zone.
+  A trigger always repeats; for a single run, use --once --by <ISO time> (bots only) instead of a schedule.
+  When --repo is omitted, the CLI uses the enclosing Orca worktree when one can be resolved from cwd.
+  Use --project, or --project-host-setup, to run on a specific project host setup. --project takes the project id or the display name from `orca project list`, and --host is only needed when the project is set up on more than one host.
+  --host takes local, ssh:<target-id>, runtime:<environment-id>, or the bare host name `orca host list` prints for any of them.
+  Use --source-context with a JSON TaskSourceContext when task/provider data should come from a specific host/account; pass null on edit to clear it.
+  Use --workspace to run in an existing worktree. With --repo or a project target, the automation creates a new worktree per run; with no target, a local create runs in the current Orca worktree unless you pass --workspace-mode new-per-run.
+  Use --setup run|skip for repository setup on new-per-run automations. Explicit choices override the repository setup policy and need a host running current Orca. When omitted on create, no choice is saved; current Orca skips setup.
+  Use --precheck to run a command only before scheduled runs; exit code 0 continues, any other exit, error, or timeout skips the run.
+  Use --precheck-timeout <seconds> to set the time limit (default 60 seconds). Skips appear in Orca run history and orca automations runs --id <automation-id> as skipped_precheck.
+  Run now in Orca and orca automations run intentionally bypass the precheck so you can test or override the scheduled condition.
+  Use --reuse-session only with existing-workspace automations to submit later runs to the previous live automation session when it is still available. Use --fresh-session to disable reuse.
+  Use --bot <name> to run as a bot, in its folder with its agent; --provider and the project flags do not apply. --runs-in new (default) starts a new conversation each run, except that one made from a chat other than its Home Chat runs in that chat, so its results reach whoever asked there, and one made from a group room runs in that room as its owner's post (only the human owner, or that room seat's own bot from the room or its owner's chats, can create or edit one that runs in a group room); chat continues the bot's Chat; chat:<id> (from `orca bot chats`) continues that chat, and a run fails if it was closed. --results-to says where the result goes: chat (the default), thread, owner (your Feishu, Telegram or iMessage DM with the bot), none, channel:<channel> (a #name, link or id), or linear:<issue> (a bot on Linear; ENG-123 or a link); keep the default unless asked for another place. thread answers in the Slack thread, pull request or issue the event happened on, where the run can also post updates with `orca bot reply`; it is the default for eligible event-only automations that start a new conversation, except for --once. create and show print where the result goes as `results to:`.
+  --results-to thread requires --runs-in new. Only Slack, GitHub or Linear events can start these automations. They cannot have a schedule.
+  Use --on "<source>.<event> [in=<place>,<place>] [subject=<one>] [contains="<text>"] [from=<people>] [except=<people>]" (repeatable, bots only) to start a run each time the event happens, whoever does it (from= narrows it to some people, by @name or id, and except= leaves some out; project= keeps a Linear rule to issues in those projects; on=mine keeps a slack.reaction to reactions on your own messages); it takes the place of --trigger, and both together are refused (make two automations for a schedule and events). `orca automations trigger-options` lists the events, and `orca bot connectors` the bot's workspaces and teams as refs for in=.
+  Use --agent <agent> [--model <id>] [--effort <level>] (bots only, with --runs-in new) to run a bot's automation on another agent or model than the bot's own; it keeps the bot's folder, memory, connectors and results. Use it instead of a project automation when a bot's job needs another model. Without --agent, --model and --effort apply to the bot's current agent.
+  Use --item <n> (bots only) to link the automation to your item n, so the item shows what will wake you for it.
+  Use --once (bots only) for a wait: it runs a single time, on the first matching --on event, and is then deleted. Add --by <ISO time> to also run it at that time if no event came first; the run's prompt then says the deadline came. Without --by it wakes on the event, or once after 7 days if nothing came. With --runs-in chat or no run target, a wait runs in the chat that made it (or the bot's Chat if made elsewhere, or if that chat is closed when it fires) and reports there; one made while replying in a thread answers in that thread, so leave out --runs-in and --results-to for it (and --agent, --model and --effort: it runs on that chat's agent): with --runs-in new or chat:<id> it won't answer in that thread. --results-to channel:<channel> or linear:<issue> adds a copy of the result there (in a channel, a new top-level post); none adds none and doesn't stop that thread answer; thread (with --runs-in new) answers in the event's thread, running in the chat that owns it when one is open. With --by and no --on it is a one-time reminder.
+  Use --extra-agent-args="--model opus --effort high" to add arguments after the host's default agent Arguments on each fresh run. Only model, effort, and a few safe options are accepted (Antigravity, Claude, Codex, CodeBuddy, Copilot, Cursor, Grok, OMP, Pi); extras cannot be combined with --reuse-session. On edit, --extra-agent-args= clears them.
+
+Examples:
+  $ orca automations create --name "Daily review" --trigger daily --prompt "Review open changes" --provider codex
+  $ orca automations create --name "Weekday triage" --trigger "0 9 * * 1-5" --prompt "Triage issues" --provider claude --repo my-repo
+  $ orca automations create --name "PR review" --trigger hourly --precheck "gh pr list --json number -q .[0].number" --prompt "Review requested PRs" --provider codex
+  $ orca automations create --name "Docs pass" --trigger daily --prompt "Tidy the docs" --provider claude --extra-agent-args="--model opus --effort high --add-dir docs"
+  $ orca automations create --name "Nora's reply in #orca" --bot ranger --once --by <deadline, as YYYY-MM-DDTHH:MM:SS±HH:MM> --prompt "Tell me what Nora said; if the deadline came first, remind me he hasn't replied" --on "slack.message subject=<thread link> from=@nora"
+  $ orca automations create --name "Stretch break" --bot ranger --once --by <now plus 10 minutes, as YYYY-MM-DDTHH:MM:SS±HH:MM> --prompt "Remind me to stretch"
+  $ orca automations create --name "Stall investigator" --bot ranger --trigger "*/30 * * * *" --agent codex --model gpt-6.1-terra --effort high --results-to channel:C0123ABCD --prompt "Investigate stalls"
+  $ orca automations create --name "Deploy pings" --bot ranger --prompt "Answer the deploy question" --on "slack.mentioned in=C0123ABCD contains=deploy"
+##### orca automations edit --help
+orca automations edit
+
+Usage: orca automations edit <id> [--name <name>] [--trigger <preset|cron|rrule|none>] [--on "<source>.<event> ..."|none]... [--setup run|skip] [--agent <agent>|bot] [--model <id>] [--effort <level>] [--runs-in new|chat|chat:<id>] [--results-to chat|thread|owner|none|channel:<channel>|linear:<issue>] [--once [--by <time>]] [--json]
+
+Edit an Orca automation
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --id <id>             Identifier for a target item or permission
+  --name <name>          Name for the new worktree or automation
+  --prompt <text>        Prompt text for agent-backed commands
+  --provider <agent>     Agent id such as codex, claude, or antigravity
+  --extra-agent-args=<args> Extra agent arguments for fresh runs; empty clears
+  --on
+  --agent <id>          Launch a known TUI agent in the first terminal
+  --model <id>          Provider model id for a new agent launch
+  --effort <level>      Reasoning effort for the selected model
+  --runs-in
+  --results-to
+  --once
+  --by
+  --precheck
+  --precheck-timeout
+  --repo <selector>      Repo selector such as id:<id>, name:<name>, or path:<path>
+  --workspace <selector> Existing worktree selector for automation runs
+  --project
+  --host
+  --project-host-setup
+  --source-context <json|null> Explicit TaskSourceContext for automation task/provider data
+  --workspace-mode <mode> existing or new-per-run
+  --base-branch <ref>    Base branch/ref to create the worktree from
+  --setup run|skip|inherit Setup policy for repo-defined setup hooks
+  --trigger <schedule>   Automation schedule preset, cron, or RRULE
+  --schedule <schedule>  Alias for --trigger
+  --time <HH:MM>        Time used with daily/weekdays/weekly presets
+  --day <0-6>           Day used with weekly preset, Sunday=0
+  --timezone <tz>       IANA timezone its times are in on every host (default: host clock)
+  --enabled              Enable the automation
+  --disabled             Disable the automation
+  --reuse-session        Reuse the previous live session for existing-workspace runs
+  --fresh-session        Disable session reuse for future runs
+  --missed-run-grace-minutes <n> Missed-run grace window
+
+Notes:
+  --on replaces the bot automation's events; --on none removes them. --trigger none removes the schedule, leaving its events.
+  --runs-in and --results-to change where a bot automation runs and where its results go, as on create; the automation keeps its id and run history.
+  --results-to thread requires --runs-in new. Only Slack, GitHub or Linear events can start these automations. They cannot have a schedule.
+  To run a thread-reply automation in an existing chat, also change --results-to in the same edit.
+  --agent, --model and --effort change a bot automation's own agent: --model or --effort alone keeps its agent and other choices; another --agent starts that agent on its defaults; --agent bot goes back to the bot's agent.
+  Use --setup run|skip only for new-per-run automations. Omit it to preserve the saved setup choice.
+  Omit --precheck to keep the saved precheck and its timeout; pass --precheck-timeout alone to retime the saved command, or --precheck "" to remove the precheck.
+  Omit --base-branch to keep the saved base branch; pass --base-branch= or --base-branch "" to go back to the repository default base (--base-branch= is safer on Windows PowerShell 5.1).
+
+Examples:
+  $ orca automations edit 2f9e... --disabled
+  $ orca automations edit --id 2f9e... --trigger "30 * * * *" --json
+  $ orca automations edit 2f9e... --extra-agent-args=
+  $ orca automations edit 2f9e... --on "slack.mentioned in=C0123ABCD" --on "slack.reaction in=C0123ABCD contains=:rocket:"
+  $ orca automations edit 2f9e... --runs-in chat --results-to channel:C0123ABCD
+  $ orca automations edit 2f9e... --runs-in chat:9b12... --results-to chat
+  $ orca automations edit 2f9e... --agent bot
+##### orca automations watch-pr --help
+orca automations watch-pr
+
+Usage: orca automations watch-pr <owner/repo#n> --bot <name> [--by <time> | --for <length>] [--prompt <text>] [--name <name>] [--agent <agent> [--model <id>] [--effort <level>]] [--runs-in new|chat|chat:<id>] [--results-to chat|thread|owner|none|channel:<channel>] [--json]
+
+Wait on a pull request until its next step is due
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --pr <number|null>     Linked GitHub pull request number; null clears on set
+  --by
+  --for <length>         Deadline this long from now, like 45m, 2h or 1h30m, up to a year (default 2h; not with --by)
+  --prompt <text>        Prompt text for agent-backed commands
+  --name <name>          Name for the new worktree or automation
+  --bot
+  --agent <id>          Launch a known TUI agent in the first terminal
+  --model <id>          Provider model id for a new agent launch
+  --effort <level>      Reasoning effort for the selected model
+  --runs-in
+  --results-to
+
+Notes:
+  One --once wait (see `orca automations create --help`) on github.ci_finished (ci_passed and ci_failed where the bot's Orca Cloud doesn't send it yet), pr_conflicted, pr_merged, pr_closed, review, review_comment and comment for that pull request. It runs once, on the first of them, and is then deleted; to keep watching, run watch-pr again.
+  It also runs at its deadline if nothing came first: 2 hours after it is made, unless --by <ISO time> or --for <length> (45m, 2h, 1h30m, up to a year) says otherwise. That run is told the deadline came, and to read the pull request fresh before acting.
+  With --runs-in chat or no run target, the wait stays in the bot chat that made it and falls back to the bot's Home Chat if needed.
+  The name defaults to "PR <owner/repo#n>". Without --prompt, the run reads the pull request and says what it needs next.
+
+Examples:
+  $ orca automations watch-pr stablyai/orca#482 --bot ranger --prompt "Fix what fails, then say when it is ready to merge"
+  $ orca automations watch-pr https://github.com/stablyai/orca/pull/482 --bot ranger --for 45m
+##### orca automations trigger-options --help
+orca automations trigger-options
+
+Usage: orca automations trigger-options [--bot <name>] [--source slack|github|linear] [--json]
+
+List the events a bot automation can start on
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --source
+  --bot
+
+Notes:
+  Use --bot to see which sources that bot's connectors let it start on.
+
+Examples:
+  $ orca automations trigger-options --bot Ranger
+  $ orca automations trigger-options --source github
+##### orca bot --help
+orca bot
+
+Usage: orca bot <command> [options]
+
+Commands:
+  create             Propose a new bot to your owner as a card in your chat; it is created only when they accept
+  list               List the bots you can reach, what each is for, and the address that reaches it
+  set                Set an existing bot’s default agent, model, or reasoning effort for future chats and automations
+  chats              List a bot's chats: each one's id, title, last activity, and what it was last asked and said
+  asks               List your newest asks: pending, answered-delivered, answered, answered-not-delivered or cancelled:<cause>
+  chats open         Open one of a bot's chats in its tab bar, by the id `orca bot chats` prints
+  reply              Answer, as this bot, in the issue, pull request or thread that woke this run
+  connectors         Show, per service, which tool to use, who it acts as, whether it is signed in, and where this bot is
+  import sources     List the bots OpenClaw, Hermes and OpenBot keep on this computer, and their folders
+  import read        Read another app's file for an import, with anything that looks like a secret left out
+  import plan        Show your owner your plan for bringing a bot over from another app, as a card in your chat
+  import done        Show your owner what an import brought over, as a summary card in your chat
+  tools              List a bot's own tools (MCP servers) and the ones it gets from your Claude Code or Codex
+  tools add          Give a bot a tool of its own: an MCP server by its URL or the command that starts it
+  tools rm           Remove one of a bot's own tools
+  tools connect      Sign one of a bot's own tools in, in the browser
+  post               Post a message to this bot's owner in their paired Feishu, Telegram or iMessage DM
+  google-setup show  Show this bot's Google setup: path, each step and who did it, and the owner's answers
+  google-setup start Start Google setup for this bot, or pick up the one already running
+  google-setup step  Mark a setup step active, done, skipped or failed
+  google-setup need-user Hand a step to the person, with what they need to do
+  google-setup set   Record the account, work or personal, the project id, the services, or the page
+  google-setup answer Record what the person typed as their answer to a setup card, so the card locks to it
+  google-setup done  Finish Google setup once the owner has signed in with the new app
+  google-setup fail  End Google setup when it can't go on, with why
+  composio setup     Put the next Composio setup card in this bot's chat: the owner's key, then the app's sign-in
+  composio events    Put the card in this bot's chat that sends a Composio trigger's events to one of its webhooks
+
+Run `orca bot <command> --help` for command-specific usage.
+##### orca bot create --help
+orca bot create
+
+Usage: orca bot create --offer --name <name> --purpose <one sentence> [--on <saved Orca server>] [--template <id>] [--agent <agent>] [--model <id>] [--effort <level>] [--watches <text>] [--does <text>] [--reports <text>] [--worktree <selector>]... [--json]
+
+Propose a new bot to your owner as a card in your chat; it is created only when they accept
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --name <name>          Name for the new worktree or automation
+  --offer
+  --on
+  --purpose
+  --template
+  --agent <id>          Launch a known TUI agent in the first terminal
+  --model <id>          Provider model id for a new agent launch
+  --effort <level>      Reasoning effort for the selected model
+  --watches
+  --does
+  --reports
+  --worktree <selector>  Worktree selector such as identity:<identity>, id:<repo-id>::<path>, folder:<id> (where the command takes folder workspaces), name:<displayName>, branch:<branch>, issue:<number>, path:<path>, or active/current
+
+Notes:
+  Run it from a bot's chat when your owner asks for a new bot, or work fits no bot `orca bot list` shows. Nothing is created until they press Create bot (or Edit it first).
+  --on names the saved Orca server where the bot would live. Omit it to propose a bot on this chat’s computer. --environment still selects the runtime receiving the command. A remote offer requires remote creation support to accept and cannot include --worktree.
+  --purpose becomes the first line of its SOUL.md, written before its first turn; it starts by reading and reporting only. --template takes a built-in template id (pr-review, release, support…; a wrong id lists them all) and fills --name, --purpose, --watches, --does and --reports when you leave them out.
+  --worktree takes id:<id> or name:<workspace name>, as `orca worktree ps` shows them; the new bot's first turn takes each over. Repeat it for several.
+  --agent: the agent the new bot runs on (claude, codex…; a wrong id lists them all). Your owner sees it on the card and can change it. Default: the agent you run on.
+  --model and --effort propose a model id and reasoning effort for that agent.
+##### orca bot list --help
+orca bot list
+
+Usage: orca bot list [--json]
+
+List the bots you can reach, what each is for, and the address that reaches it
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+
+Notes:
+  A bot lives on the computer that runs the command, in ~/.orca/bots/<name>.
+  What each is for is the first paragraph of its SOUL.md. `orca orchestration send --to bot:<name>` mails that bot's Chat.
+  It also lists paired servers' bots (`--on <server>`) and, on a paired server, its connected paired computers with the bots each lets this Orca ask (`--on-client <computer>`).
+##### orca bot set --help
+orca bot set
+
+Usage: orca bot set --bot <name> [--agent <agent>] [--model <id|default>] [--effort <level|default>] [--json]
+
+Set an existing bot’s default agent, model, or reasoning effort for future chats and automations
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --bot
+  --agent <id>          Launch a known TUI agent in the first terminal
+  --model <id>          Provider model id for a new agent launch
+  --effort <level>      Reasoning effort for the selected model
+
+Notes:
+  Pass --agent, --model, --effort, or a combination. A choice you leave out keeps its current value unless --agent switches to another agent (which clears the old agent’s model and options) or --model switches to a model that does not support the saved effort (which clears that effort).
+  Pass --model default to reset the saved model and options back to defaults (applying any --effort passed in the same call), or --effort default to clear only the saved effort.
+  The bot’s host validates the target agent, model, and effort before saving. Use `orca agent models --agent <agent>` to list valid model IDs.
+  Changes the bot’s default agent, model, or reasoning effort for future chats and automations. On hosts that sync bot settings to open chats, chats using the bot’s defaults also switch on their next turn.
+##### orca bot reply --help
+orca bot reply
+
+Usage: orca bot reply [--text <text> | --text-file <path|->] [--note <path:line:text>]... [--file <path>]... [--choice <label>]... [--react <emoji>] [--json]
+       orca bot reply --card-file <path|-> [--json]
+       orca bot reply --leave-thread [--json]
+
+Answer, as this bot, in the issue, pull request or thread that woke this run
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --text <text>          Text payload to send or type
+  --text-file
+  --note
+  --file
+  --choice
+  --card-file
+  --react
+  --leave-thread
+
+Notes:
+  For a progress note, a question or line notes before your final message, which Orca posts there for you. Anywhere else, use `gh`, `orca linear` or `orca slack`.
+  On a pull request, each --note posts as an inline review note (up to 30) with --text as the review, and your final message is then not posted; elsewhere notes follow the text as path:line lines.
+  --file attaches a file (up to 10 files, within the service's limit) in the Slack or Feishu / Lark chat that woke you. Repeat it to send several, with optional --text in the same call. Services that take no files refuse --file without posting.
+  --choice puts a button under your --text in the Slack thread that woke you (up to 10, each up to 75 characters). Repeat it for each option. When someone who can ask you presses one, it comes back to you as their next message in the thread, with the label as its text; the first press is the answer and the buttons close. GitHub and Linear take no buttons.
+  --card-file <path|-> posts a JSON card (fields, table, charts, image, links) alone in the Slack thread that woke you; - reads stdin. GitHub and Linear take no cards: reply with --text.
+  In a Slack thread, Orca manages the reactions on the message that woke you, so never add 👀 or ✅ yourself. Use `--react` only when a reaction such as 👍 is your whole response, and then make your final message only NO_REPLY.
+  --leave-thread stops Orca waking you in the Slack thread that woke you, until someone @mentions you there. Only you and only that thread; Orca posts the confirmation. Use it alone, when the person asking wants you to leave.
+  Pass multiline text as a file with --text-file <path> (- reads stdin), not a heredoc: heredocs can hang the shell when macOS pipe memory is low.
+  In Slack: Mention a person with <@USERID> (`orca slack find @name` shows it); ping a channel with <!here>, <!channel> or <!everyone>, a user group with <!subteam^GROUPID>. A read shows mentions the same way, as `<@USERID|Name>` (`<@USERID>` with no name), `<!subteam^GROUPID|@team>` and `<#CHANNELID|name>`, so copying one pings (a channel's becomes a link); a read's `@here`, `@channel` or `@everyone` is plain words and pings no one. Text is Markdown: bold is **text** (Slack's *text* comes out italic), and a mention inside `code` stays plain text.
+##### orca worktree create --help
+orca worktree create
+
+Usage: orca worktree create --name <name> [--repo <selector>|--project <id-or-name> [--host <host>]|--project-host-setup <id>] [--agent <id>] [--prompt <text>] [--model <id>] [--effort <level>] [--surface chat|terminal] [--setup run|skip|inherit] [--base-branch <ref>] [--branch <name>] [--reference <url-or-jira-key>...] [--reference-site <id>] [--issue <number>] [--pr <number>] [--linear-issue <identifier-or-url>] [--gitlab-issue <number-or-url>] [--gitlab-mr <number-or-url>] [--comment <text>] [--parent-worktree <selector> [--parent-environment <environment>]] [--no-parent] [--run-hooks] [--activate] [--retry-launch <operationId>] [--retry-request <id>] [--json]
+
+Create a new Orca-managed worktree
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --repo <selector>      Repo selector such as id:<id>, name:<name>, or path:<path>
+  --project <id-or-name> Create on a ready host setup of this project instead of naming --repo
+  --host <host>          Host for --project or --project-host-setup when it is set up on more than one host
+  --project-host-setup <id> Create on this project host setup (see orca project setups)
+  --name <name>          Name for the new worktree or automation
+  --agent <id>          Launch a known TUI agent in the first terminal
+  --prompt <text>        Prompt text for agent-backed commands
+  --model <id>          Provider model id for a new agent launch
+  --effort <level>      Reasoning effort for the selected model
+  --surface chat|terminal Start the agent as a chat or in a terminal, instead of your setting
+  --retry-launch <operationId> Re-issue a lost agent launch with the operation ID from its error
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+  --base-branch <ref>    Base branch/ref to create the worktree from
+  --branch <name>        Git branch name to use instead of the prefixed default
+  --reference <url-or-jira-key> Attach an issue/review URL or Jira key; repeat for several
+  --reference-site <id> Jira site for bare keys; see orca jira connection
+  --issue <number|null>  Linked GitHub issue number
+  --pr <number>          Linked GitHub pull request number
+  --linear-issue <id|url|null> Linked Linear issue identifier or URL; null clears on set
+  --gitlab-issue <number|url> Linked GitLab issue in the source project
+  --gitlab-mr <number|url> Linked GitLab merge request in the source project
+  --comment <text>       Comment stored in Orca metadata
+  --setup run|skip|inherit Setup policy for repo-defined setup hooks
+  --parent-worktree <selector> Parent selector such as identity:<identity>, active/current, id:<repo-id>::<path>, branch:<branch>, issue:<number>, path:<path>, folder:<id>, or worktree:<worktreeId>
+  --parent-environment <environment> Environment holding --parent-worktree: local, or a saved environment id or name (default: the worktree's own)
+  --no-parent            Force no parent lineage for unrelated work
+  --run-hooks            Legacy alias for --setup run that also reveals the worktree
+  --activate             Reveal the new worktree in the Orca app
+
+Notes:
+  Repeat --reference to attach full issue or review URLs, or Jira issue keys, before setup or agent startup. Use --reference-site to choose the Jira site for keys. Other providers require full URLs. Cannot combine with legacy link flags.
+  This creates a new checkout. For a fresh agent in an existing worktree, use `orca agent launch` instead.
+  By default, Orca records the new worktree as a child of the caller context when it can infer one from the Orca terminal or current directory.
+  If --repo is omitted, Orca infers the repo from the current Orca-managed worktree.
+  Use --project to create on a ready project host setup without spelling the backing repo id. --project takes the project id or the display name from `orca project list`.
+  --host is only needed when the project is set up on more than one host; with a single setup Orca uses it. When it is ambiguous the error names every host the project is set up on.
+  --host takes local, ssh:<target-id>, runtime:<environment-id>, or the bare host name `orca host list` prints for any of them.
+  For related work, use the inferred parent or pass --parent-worktree active, folder:<id>, or worktree:<worktreeId> to make the relationship explicit. Worktree ids are the full <repo-id>::<path> values returned by `orca worktree list --json`.
+  --parent-worktree is looked up in the new worktree's environment. For a parent in another environment, add --parent-environment with local or a saved environment id or name, such as a row's address.environment from `orca worktree ps --json`. No other environment is searched.
+  Use --no-parent when the new worktree should be independent of the current context.
+  Pass --branch to name the Git branch without the configured prefix (a taken name gets a numeric suffix); --base-branch selects the starting ref instead.
+  --no-parent only affects Orca lineage; omit --base-branch to use the repo default base, or pass the default base ref explicitly for independent top-level work.
+  By default this creates the worktree and its first terminal without switching the active Orca view.
+  Pass --agent to start an agent with the worktree, as a chat or a terminal per your Chat | CLI choice for that agent, exactly as a new agent tab does; --prompt sends initial work to it. --model and --effort pick its model and reasoning effort, and --surface chat|terminal picks chat or terminal for this launch instead of your setting.
+  After a lost agent launch reply, re-issue the same command from the same directory on the same host with --retry-launch <operationId> from the error. Never retry as a fresh launch; older hosts require inspecting the workspace first.
+  After a runtime_timeout or dropped reply without --agent, check `orca worktree ps --json` or re-issue the same command with --retry-request <id> from the error; --retry-request only joins an in-flight create or replays a recent result and refuses with retry_not_replayable if the entry is gone instead of creating a duplicate.
+  With --agent --json, result.launch says what started: launch.outcome.kind (structured chat or terminal), launch.outcome.handle, and launch.receipt.detail for why. An Orca host older than this returns the terminal agent handle in result.agentTerminalHandle instead.
+  Repo-defined setup hooks follow the repository setup policy; pass --setup run to force them.
+  Pass --activate when the CLI caller intentionally wants to reveal the new worktree in the app.
+  Passing --run-hooks is kept as a legacy alias for --setup run and reveals the worktree; agents should pass --setup run instead unless the user asked to switch to it.
+  Use --pr for GitHub pull requests; --gitlab-issue and --gitlab-mr write separate GitLab links. GitLab URLs must match the stored source project or remote; they cannot select a foreign project.
+
+Examples:
+  $ orca worktree create --name agent-task --agent codex --prompt "hi" --json
+  $ orca worktree create --name design --no-parent --agent codex --model gpt-6-astra --effort high --prompt "Write the design doc" --json
+  $ orca worktree create --repo id:<repoId> --name related-task --json
+  $ orca worktree create --project github:stablyai/orca --host runtime:03ef704c-b180-4b10-998d-e28fbd5de9a3 --name benchmark --json
+  $ orca worktree create --repo id:<repoId> --name linear-task --linear-issue https://linear.app/stably/issue/STA-335/test-issue --json
+  $ orca worktree create --repo id:<repoId> --name agent-task --agent codex --prompt "hi" --json
+  $ orca worktree create --repo id:<repoId> --name folder-child --parent-worktree folder:<folderId> --json
+  $ orca worktree create --repo id:<repoId> --name related-task --parent-worktree active --json
+  $ orca worktree create --environment <environment-id> --repo id:<repoId> --name child --parent-environment local --parent-worktree folder:<folderId> --json
+  $ orca worktree create --repo id:<repoId> --name independent-task --no-parent --json
+##### orca worktree rm --help
+orca worktree rm
+
+Usage: orca worktree rm --worktree <selector> [--force] [--delete-branch] [--run-hooks] [--allow-failed-archive-hook] [--json]
+
+Remove a Git worktree or a folder workspace entry from Orca
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --worktree <selector>  Worktree selector such as identity:<identity>, id:<repo-id>::<path>, folder:<id> (where the command takes folder workspaces), name:<displayName>, branch:<branch>, issue:<number>, path:<path>, or active/current
+  --force                Remove anyway: discards uncommitted and untracked files and unpushed submodule work, deletes a folder Git no longer tracks, and continues even if Orca cannot prove that stopped terminals and agent sessions exited; does not force branch deletion
+  --delete-branch        Also delete the local branch, only when Orca proves it is merged
+  --run-hooks            Run the repo's orca.yaml archive hook before removing
+  --allow-failed-archive-hook Remove anyway after the archive hook failed (requires --run-hooks)
+
+Notes:
+  Needs an explicit workspace: --worktree current and active are refused, and the error names the selector they resolve to right now, as `git worktree remove` needs a path. For a non-root folder workspace, removes its Orca entry and stops its sessions without deleting the folder or touching Git. The folder project root cannot be removed with this command. For a group folder workspace (folder:<id>, or a path:/name: selector that matches one), Orca forgets it and the folder stays on disk; --delete-branch is refused; --run-hooks runs its group Archive script on supported hosts.
+  Use --worktree "id:<full-instance-id>" with the full id from orca worktree list --json to select one folder workspace; several entries can share the same path.
+  For a Git worktree, once any archive hook and the Git checks pass, removal stops its terminals and agent sessions even without --force; without --force it then refuses if Orca cannot prove they exited, possibly after some have already stopped. A folder workspace's sessions are stopped best-effort with no exit check.
+  Works from a terminal or agent session inside the workspace it removes: after every check passes, Orca answers with removing: true and stopsCaller: true, then stops that workspace, the caller included, and removes it. A failure after that answer keeps the workspace and reaches only the Orca log. An Orca too old to answer first refuses instead.
+  Repo-defined orca.yaml archive hooks are skipped unless --run-hooks is passed.
+  With --run-hooks, a failed archive hook blocks the removal: nothing is stopped, deleted or deregistered, and the command exits non-zero with error code worktree_archive_hook_failed. --force does not waive this.
+  Pass --allow-failed-archive-hook to delete anyway after the hook has run and failed; the waived failure is reported back on result.archiveHookOverride. It requires --run-hooks and is rejected without it, because with no hook running there is no failure to waive.
+  On newer hosts with branch-choice support, Git worktree removal keeps the local branch, including with --force. Pass --delete-branch to attempt safe branch deletion, including branches that predated the worktree. Orca proves a branch is merged into its base ref (recorded base, origin/HEAD, or HEAD) before deleting it; branches that are only pushed to their own upstream or whose changes cannot be proved merged are retained. In --json output, newer hosts report result.branchDeleted and result.branchDeleteOutcome (deleted, skipped, preserved, checked-out, not-found, or detached). Older hosts keep their existing branch policy, print a warning, and omit branchDeleted; a removal result without branchDeleted does not confirm branch deletion.
+##### orca worktree show --help
+orca worktree show
+
+Usage: orca worktree show --worktree <selector> [--json]
+
+Show one worktree
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --worktree <selector>  Worktree selector such as identity:<identity>, id:<repo-id>::<path>, folder:<id> (where the command takes folder workspaces), name:<displayName>, branch:<branch>, issue:<number>, path:<path>, or active/current
+##### orca terminal create --help
+orca terminal create
+
+Usage: orca terminal create [--worktree <selector>] [--title <name>] [--command <text>] [--shell <shell>] [--focus] [--keep-open] [--json]
+
+Create a terminal session in the current worktree
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --worktree <selector>  Worktree selector such as identity:<identity>, id:<repo-id>::<path>, folder:<id> (where the command takes folder workspaces), name:<displayName>, branch:<branch>, issue:<number>, path:<path>, or active/current
+  --command <text>       Command to run in the terminal on startup
+  --shell <shell>        Windows shell the terminal itself runs as
+  --title <text>         Custom title for the terminal tab (omit to reset)
+  --focus                Reveal the created terminal session in Orca
+  --keep-open            Stay open after the worker finishes
+
+Notes:
+  Creates a visible terminal tab without switching focus when possible; falls back to a background handle if the UI cannot adopt it. Pass --focus to switch to it.
+  With --json, pass result.terminal.handle to --terminal on the same host.
+  This creates a terminal and runs --command in it. To start an agent, use `orca agent launch` (or `orca worktree create --agent` for a new checkout), which follows your Chat | CLI choice.
+  Run from an orchestration worker, the terminal closes when that worker closes; pass --keep-open to keep it.
+  --shell picks the shell the terminal IS on a Windows host (cmd.exe, powershell.exe, pwsh.exe, wsl.exe, bash.exe, git-bash); --command is typed into whatever shell the host started, so `--command cmd.exe` leaves a cmd running INSIDE the default shell and exiting it drops back to that shell.
+  A host that cannot apply --shell refuses the create rather than quietly spawning its default shell: macOS and Linux execution hosts spawn the login shell, terminals routed over SSH resolve their shell on the SSH host, a --shell that contradicts the project execution runtime (WSL vs Windows host) is refused, and an Orca host older than --shell is refused by the CLI.
+
+Examples:
+  $ orca terminal create --json
+  $ orca terminal create --worktree active --command "pnpm dev" --json
+  $ orca terminal create --worktree path:/projects/myapp --title "RUNNER" --command "npm test"
+  $ orca terminal create --worktree path:/projects/myapp --command "pnpm dev" --focus
+  $ orca terminal create --worktree path:C:/src/app --shell cmd.exe --json
+##### orca terminal send --help
+orca terminal send
+
+Usage: orca terminal send [--terminal <handle>] [--text <text>] [--enter] [--interrupt] [--wait-submit <seconds>] [--retry-request <id>] [--json]
+
+Send input to a live terminal
+
+Options:
+  --help                 Show this help message
+  --json                 Emit machine-readable JSON
+  --pairing-code <code>  Run against a remote Orca server using an orca://pair?... code
+  --environment <selector> Run against a saved paired Orca server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Orca over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them
+  --terminal <handle>  Runtime-issued terminal handle
+  --text <text>          Text payload to send or type
+  --enter                Append Enter after sending text
+  --interrupt            Send as an interrupt-style input when supported
+  --wait-submit <seconds> Wait up to this long to see the prompt start a turn; never resends
+  --retry-request <id>  Reissue an earlier request by its ID; replays its result instead of repeating it
+
+Notes:
+  For shells, dev servers, REPLs and your own pane. To message another agent, use orca orchestration send; never type into its input.
+  Without --enter, --text is written to the PTY verbatim, so control bytes pass through (Bash/Zsh: --text $'\x1b' for Escape, $'\x15' for Ctrl+U).
+  With --enter and without --interrupt, a prompt to a recognized running agent is bracketed-pasted and embedded Escape bytes are made inert.
+  For a text-plus-Enter agent prompt, the result separates input acceptance from observed submission and turn start.
+  --wait-submit only observes the accepted prompt for the requested duration; timeout returns the queued/input-accepted receipt and never resends.
+  After an ambiguous transport failure, reissue the exact command with the reported --retry-request ID. The ID is bound to the prompt payload and exact terminal process incarnation.
+  Older hosts accept the legacy raw input but report provider old-host and do not offer idempotent retry or submission observation.
+
+Examples:
+  $ orca terminal send --terminal term_123 --text "npm test" --enter --json

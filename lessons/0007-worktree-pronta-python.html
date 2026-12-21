@@ -10,7 +10,7 @@
 <main>
 
 <header class="lesson">
-  <p class="kicker">Lição 0007 · Laboratório: Indices_Financeiros · conferida no Orca 1.4.314</p>
+  <p class="kicker">Lição 0007 · Laboratório: Indices_Financeiros · conferida no Orca 1.4.317</p>
   <h1>Worktree pronta: o worker roda a suíte sem você tocar em nada</h1>
   <p class="lede">O ensaio 0005 só mexia em Markdown. Código Python é outra história: o worker precisa de um <code>venv</code>, de variáveis de ambiente e de permissão para rodar o <code>pytest</code>. Nada disso vem do git. Esta lição resolve as três faltas com um único script de setup e verifica o resultado com um worker de verdade.</p>
 </header>
@@ -43,7 +43,7 @@
   <li><code>scripts.setup</code> num <code>orca.yaml</code> <strong>commitado</strong> na raiz do repositório. É lido da revisão da worktree nova, então só vale depois de entrar na <code>master</code>.</li>
   <li>Um <strong>hook local</strong>, em <strong>Settings → Repository</strong>. Não precisa de commit. Sem <code>orca.yaml</code>, um hook local preenchido é o que roda.</li>
 </ul>
-<p>Nesta lição use o hook local: é um experimento, e a sua regra é nunca commitar direto na <code>master</code>. Quando o script estiver aprovado, ele vira um <code>orca.yaml</code> por PR. O Orca roda o setup num terminal <strong>Setup</strong>, com bash e <code>set -e</code>, e entrega o caminho da worktree em <code>$ORCA_WORKTREE_PATH</code>.<a class="cite" href="#f1">[1]</a></p>
+<p>Nesta lição use o hook local: é um experimento, e a sua regra é nunca commitar direto na <code>master</code>. Quando o script estiver aprovado, ele vira um <code>orca.yaml</code> por PR. <span class="tag-new">1.4.317</span> Nesse dia, aprove também os comandos dele no Orca: um worker que nasce sem ninguém olhando <strong>pula</strong> o setup de um <code>orca.yaml</code> ainda não aprovado, a menos que o <code>worker-start</code> leve <code>--setup run</code>.<a class="cite" href="#f8">[8]</a> O hook local não passa por isso. O Orca roda o setup num terminal <strong>Setup</strong>, com bash e <code>set -e</code>, e entrega o caminho da worktree em <code>$ORCA_WORKTREE_PATH</code>.<a class="cite" href="#f1">[1]</a></p>
 
 <p>O script está em <a href="../lab/0007/setup.sh"><code>lab/0007/setup.sh</code></a>. São três blocos, um para cada linha da tabela:</p>
 
@@ -215,6 +215,7 @@ orca-ide worktree rm --worktree name:lab-0007-setup --delete-branch --json</code
   <li id="f5"><code>orca-ide orchestration worker-start|worker-show|worker-release --help</code> (1.4.309), seções <em>Notes</em>.</li>
   <li id="f6"><code>orca-ide worktree rm --help</code> (1.4.309), seção <em>Notes</em>.</li>
   <li id="f7"><code>orca orchestration approve --help</code> e <code>deny --help</code> (1.4.314, conferidos em 2026-12-19).</li>
+  <li id="f8"><code>worker-start --help</code> (1.4.317): “setup that includes shared orca.yaml commands is skipped until they are approved for the repository (approve them in Orca or pass --setup run)”. A trava para repositórios Git entrou na 1.4.316 (PR <a href="https://github.com/stablyai/orca/pull/74385">#74385</a>).</li>
 </ol>
 
 <nav class="lesson-nav" data-course="0007" data-root="../"></nav>

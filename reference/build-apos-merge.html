@@ -10,7 +10,7 @@
 <main>
 
 <header class="lesson">
-  <p class="kicker">Referência · regra de bot pr_merged → build Windows (Orca 1.4.314, 2026-12-18)</p>
+  <p class="kicker">Referência · regra de bot pr_merged → build Windows (conferida no Orca 1.4.317, 2026-12-21)</p>
   <h1>Build depois do merge: consulta rápida</h1>
   <p class="lede">Fontes: guia embutido <code>--reference automations</code>, SKILL.md e <code>build.ps1</code> da skill <code>build-windows-indices-financeiros</code>. Lição: <a href="../lessons/0009-build-apos-merge.html">0009</a>.</p>
 </header>
@@ -46,6 +46,7 @@ orca automations remove &lt;id&gt;</code></pre>
   <tr><td>Sem fetch</td><td>Build pulado <strong>em silêncio</strong> (master local velho)</td></tr>
   <tr><td>PR fechado sem merge</td><td>Nada dispara (<code>pr_closed</code>)</td></tr>
   <tr><td>Base ≠ master · master aberto no checkout</td><td>Bot para e avisa</td></tr>
+  <tr><td>WSL desligado na hora do merge</td><td>Não testado; deixe o WSL ligado</td></tr>
   <tr><td>Exe rodando no agendador</td><td>Script aborta sem trocar nada</td></tr>
   <tr><td>Exe novo idêntico (SHA-256)</td><td>Nada é trocado</td></tr>
 </table></div>

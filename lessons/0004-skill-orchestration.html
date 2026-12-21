@@ -10,7 +10,7 @@
 <main>
 
 <header class="lesson">
-  <p class="kicker">Lição 0004 · Antes do ensaio 0005 · reescrita para o Orca 1.4.314</p>
+  <p class="kicker">Lição 0004 · Antes do ensaio 0005 · reescrita para o Orca 1.4.314, conferida na 1.4.317</p>
   <h1>A skill orchestration: o manual do coordenador, não o motor</h1>
   <p class="lede">O Orca instalou no seu Claude Code uma skill chamada <code>orchestration</code>. Ela não orquestra nada sozinha: ensina um agente a usar a CLI, que é onde a orquestração acontece de fato. Esta lição separa as duas coisas.</p>
 </header>
@@ -154,7 +154,8 @@
       <li>um worker que já terminou pode <strong>receber trabalho novo</strong> por <code>send --to dispatch:&lt;id&gt;</code>, mas só da conversa que coordena a Run dele (<a href="0008-vigiar-o-pr.html">lição 0008</a>);</li>
       <li>se o modelo pedido não for do agente atual, o coordenador procura outro com <code>agent models</code>.</li>
     </ul>
-    <p>Nesse intervalo, o stub não mudou. Se a regra nova estivesse no <code>SKILL.md</code>, o seu Claude ainda leria a versão velha. Se o diff vier diferente, o Orca se atualizou de novo: cole a saída aqui.</p></details></li>
+    <p><span class="tag-new">1.4.317</span> Da 1.4.314 para a 1.4.317, só uma regra mudou no guia. Antes: se o <code>worker-start</code> falhar, não rode de novo. Agora isso vale quando o recibo traz <code>failedStage</code>. Sem ele (por exemplo, <code>runtime_unavailable</code>, com o Orca reiniciando): <em>“do only what the CLI prints, including a rerun it asks for.”</em> As duas regras antigas se contradiziam, e agentes travavam.<a class="cite" href="#f5">[5]</a></p>
+    <p>Em nenhum desses intervalos o stub mudou. Se a regra nova estivesse no <code>SKILL.md</code>, o seu Claude ainda leria a versão velha. Se o diff vier diferente, o Orca se atualizou de novo: cole a saída aqui.</p></details></li>
 </ol>
 
 <h2>5. Exercício: traduza a necessidade em comando</h2>
@@ -222,6 +223,7 @@
   <li id="f2"><code>~/.claude/skills/orchestration/SKILL.md</code> (atualizado em 2026-11-21), origem <a href="https://github.com/stablyai/orca/blob/main/skills/orchestration/SKILL.md">stablyai/orca · skills/orchestration/SKILL.md</a>.</li>
   <li id="f3"><code>orca-ide orchestration coordinator-start --help</code> e <code>orca-ide orchestration --help</code> (1.4.314, conferidos em 2026-12-19).</li>
   <li id="f4"><code>orca-ide skills get orchestration --reference coordinator-loop</code> (1.4.314), seção <em>Task DAGs</em>.</li>
+  <li id="f5">Guia da 1.4.317 (cópia em <code>.sources/orca-1.4.317/orchestration-kernel.md</code>) e PR <a href="https://github.com/stablyai/orca/pull/73012">#73012</a>. As sete referências vieram idênticas às da 1.4.314.</li>
 </ol>
 
 <nav class="lesson-nav" data-course="0004" data-root="../"></nav>

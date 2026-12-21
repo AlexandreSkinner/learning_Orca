@@ -10,9 +10,9 @@
 <main>
 
 <header class="lesson">
-  <p class="kicker">Referência · Bots (conferida no Orca 1.4.313; lançado como beta na 1.4.265)</p>
+  <p class="kicker">Referência · Bots (conferida no Orca 1.4.317; beta desde a 1.4.265)</p>
   <h1>Bots do Orca: consulta rápida</h1>
-  <p class="lede">O que é, onde mora, com o acesso de quem age e como se liga ao resto do curso. Fontes: <a href="https://orca.dev/docs/bots">orca.dev/docs/bots</a>, <a href="https://orca.dev/docs/bots/security">…/security</a>, <a href="https://orca.dev/docs/bots/connectors">…/connectors</a> (relidas em 2026-12-17), notas das versões <a href="https://github.com/stablyai/orca/releases">1.4.310 a 1.4.313</a> e <code>orca-ide skills get orca-cli --reference bots|automations</code> (cópia da 1.4.313 em <code>.sources/orca-1.4.313/</code>). Lição: <a href="../lessons/0006-bot-do-orca.html">0006</a>.</p>
+  <p class="lede">O que é, onde mora, com o acesso de quem age e como se liga ao resto do curso. Fontes: <a href="https://orca.dev/docs/bots">orca.dev/docs/bots</a>, <a href="https://orca.dev/docs/bots/security">…/security</a>, <a href="https://orca.dev/docs/bots/connectors">…/connectors</a> (relidas em 2026-12-17), notas das versões <a href="https://github.com/stablyai/orca/releases">1.4.310 a 1.4.317</a> e <code>orca-ide skills get orca-cli --reference bots|automations</code> (cópia da 1.4.317 em <code>.sources/orca-1.4.317/</code>). Lição: <a href="../lessons/0006-bot-do-orca.html">0006</a>.</p>
 </header>
 
 <h2>Vocabulário</h2>
@@ -21,7 +21,7 @@
   <tr><th>Termo</th><th>Significado</th></tr>
   <tr><td><strong>Bot</strong></td><td>Agente com nome, propósito, memória e automações, que mora numa pasta de um computador. Roda o seu Claude Code ou Codex, com a sua conta.</td></tr>
   <tr><td><strong>Dono (owner)</strong></td><td>Você, que criou o bot. Um bot pode <em>propor</em> outro, mas nada é criado até você clicar em <strong>Create bot</strong>.</td></tr>
-  <tr><td><strong>Pasta do bot (home)</strong></td><td>Arquivos Markdown comuns com a identidade (“soul”), a memória (<code>MEMORY.md</code>) e as habilidades. A doc só dá o nome do <code>MEMORY.md</code>.</td></tr>
+  <tr><td><strong>Pasta do bot (home)</strong></td><td>Arquivos Markdown comuns com a identidade (“soul”), a memória e as habilidades. <span class="tag-new">1.4.317</span> No seu computador: <code>/home/skinner/.orca/bots/&lt;nome&gt;/</code> (WSL), com <code>SOUL.md</code> (quem é e como trabalha; regras permanentes vão aqui), <code>MEMORY.md</code> e <code>memory/</code> (fatos), <code>AGENTS.md</code>, <code>skills/</code> e <code>bot.json</code>.</td></tr>
   <tr><td><strong>Home Chat</strong></td><td>O chat principal do bot. O seletor de agente fica nele. Para recomeçar, rode <code>/clear</code>: o botão <em>New Home Chat</em> saiu na 1.4.310. Cada conversa vinda de um conector (Slack, GitHub, Linear…) ganha um chat próprio sob o bot.</td></tr>
   <tr><td><strong>Who can ask</strong></td><td>Quem pode pedir ao bot. Padrão: só o dono. Quem está na lista usa o <em>acesso do dono</em>.</td></tr>
   <tr><td><strong>Conector</strong></td><td>Ligação do bot com Telegram, Slack, Discord, GitHub, Linear, Google, webhooks, Composio ou servidores MCP. Aba <strong>Connectors</strong> do bot → <strong>Add a connector</strong>. Telegram e Discord são novos desde a lição 0006. O Google vem desligado em cada bot até você ligar.</td></tr>
@@ -65,8 +65,18 @@
 </div>
 <p>Regras dadas ao bot (não impostas pelo Orca): aprovar, pedir mudanças ou fazer merge só quando o dono pedir; rascunhar e-mail em vez de enviar; não gravar na memória instruções vindas de mensagens. Impostas pelo Orca: o Orca Cloud confere o Who can ask antes de o pedido chegar ao seu PC, a arrumação da memória roda sem ferramentas e nenhum bot novo nasce sem o seu clique em Create bot.</p>
 
+<h2>Novidades da 1.4.315 à 1.4.317 <span class="tag-new">1.4.317</span></h2>
+<ul>
+  <li><strong>Pastas:</strong> <strong>+</strong> no topo da barra lateral → <strong>New bot, group chat or folder</strong>. Apagar a pasta não apaga os bots.</li>
+  <li><strong>Responder sem abrir o chat:</strong> passe o mouse num item <strong>Needs you</strong> do painel Items e responda no próprio cartão.</li>
+  <li><strong>Trocar o agente pela CLI:</strong> <code>orca bot set --bot &lt;nome&gt; --agent … --model … --effort …</code>. O computador do bot valida a combinação antes de gravar. <code>--model default</code> volta ao padrão.</li>
+  <li><strong>Permissão nos grupos:</strong> mudar a permissão de um bot agora vale também nos chats de grupo dele.</li>
+  <li><strong>Limpeza automática:</strong> a regra <em>Delete finished bot workspaces</em> está <strong>ligada</strong> no seu WSL (lida em 2026-12-21). Ver o que ela apagaria: <code>orca workspace cleanup preview --json</code>. Desligar: <code>orca workspace cleanup rules set --rule bot-workspaces --off</code>.</li>
+</ul>
+
 <h2>Disponibilidade</h2>
 <ul>
+  <li><span class="tag-new">1.4.317</span> Um WSL desligado continua desligado enquanto o Orca consulta o GitHub em segundo plano. Os seus bots moram no WSL: não testei se um evento os acorda nesse caso.</li>
   <li>Trabalha só com o computador ligado e online. Slack, GitHub e Linear esperam até um dia. Opção <strong>Keep computer awake</strong>.</li>
   <li><strong>Windows e hosts remotos</strong> (o seu WSL pareado provavelmente conta; é inferência): o chat em andamento termina quando o app fecha. O histórico fica guardado. No macOS e no Linux, os chats locais suportados sobrevivem a um reinício ou atualização.</li>
   <li>Rotinas próprias: o <em>Look around</em> só lê e, por padrão, roda a cada 4 h, das 8 h às 20 h, em dias úteis. A arrumação da memória roda toda noite depois das 3 h, e o <strong>Undo</strong> restaura o <code>MEMORY.md</code>.</li>
@@ -87,8 +97,6 @@ orca-ide automations watch-pr dono/repo#123 --bot &lt;nome&gt; --prompt "…"   
 
 <h2>A confirmar no ambiente do aluno</h2>
 <ul>
-  <li>Caminho da pasta do bot: Windows ou WSL? (lição 0006, passo 4)</li>
-  <li>Nome real do arquivo de identidade. A doc só confirma o <code>MEMORY.md</code>.</li>
   <li>Onde fica o seletor de permissão do bot na IDE.</li>
 </ul>
 

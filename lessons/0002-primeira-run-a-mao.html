@@ -10,7 +10,7 @@
 <main>
 
 <header class="lesson">
-  <p class="kicker">Lição 0002 · Laboratório: Indices_Financeiros · revisada para o Orca 1.4.314</p>
+  <p class="kicker">Lição 0002 · Laboratório: Indices_Financeiros · revisada para o Orca 1.4.317</p>
   <h1>Primeira Run à mão: você é o coordenador</h1>
   <p class="lede">Antes de entregar a coordenação ao Opus, você mesmo digita o ciclo inteiro uma vez: abrir a Run, despachar um worker, esperar, validar, liberar.</p>
 </header>
@@ -59,11 +59,12 @@
 <figcaption>As caixas destacadas são ações suas, o coordenador. O <code>worker_done</code> chega a você como parte de uma <em>Delivery</em>.</figcaption>
 </figure>
 
-<p>Três detalhes que costumam pegar quem está começando:</p>
+<p>Quatro detalhes que costumam pegar quem está começando:</p>
 <ul>
   <li><strong>A Run fica presa ao terminal onde você a criou.</strong> Depois do <code>run-create</code>, o <code>check</code> e o <code>worker-list</code> passam a usar essa Run por padrão. Rode todos os comandos de coordenador <em>no mesmo terminal</em>.<a class="cite" href="#f1">[1]</a></li>
   <li><strong>Cada <code>check</code> consome um lote.</strong> <span class="tag-new">1.4.314</span> O <code>check</code> devolve o lote mais antigo e já o marca como tratado: <em>“A consuming check marks the batch it returns as handled, so the next check returns newer mail; no --ack is needed.”</em> O <code>--ack</code> só existe para lotes de um Orca antigo. Se perder a resposta, repita com o <code>--retry-request</code> que ela imprimiu. Para reler o que já foi consumido: <code>inbox --terminal run:&lt;run_id&gt;</code>. Só olhar, sem consumir: <code>check --peek</code>.<a class="cite" href="#f2">[2]</a></li>
   <li><strong>Liberar não é cancelar.</strong> O <code>worker-release</code> é a limpeza depois do settlement. <span class="tag-new">1.4.314</span> Ele não guarda mais um arquivo próprio da saída: depois do release, o <code>worker-read</code> lê a transcrição do próprio worker <em>enquanto ela existir</em>. E, depois de um <code>worker_done</code> aceito, o Orca já agenda o release sozinho, uns 2 minutos depois (<code>autoReleaseAt</code>). Chame o release só para liberar antes. Workers em worktree nova vêm com <code>keptOpen: true</code>; esses só saem com o release. O recibo ainda mostra <code>archive: {source: "transcript", status: "captured"}</code>, que aponta para a transcrição do agente e não para uma cópia à parte (visto em 2026-12-19).<a class="cite" href="#f3">[3]</a></li>
+  <li><strong>A Run concluída tem prazo.</strong> <span class="tag-new">1.4.317</span> Cerca de 24 horas depois da última atividade, o Orca apaga a Run com tudo o que há nela, e o <code>worker-read</code> deixa de funcionar. Copie o que quiser guardar no mesmo dia. Detalhes na <a href="0003-cli-do-orca.html">lição 0003</a>.<a class="cite" href="#f7">[7]</a></li>
 </ul>
 
 <h2>2. Prática: a Run mínima (≈10 minutos)</h2>
@@ -151,7 +152,7 @@ orca-ide orchestration worker-list --environment local --run &lt;run_id&gt; --te
    "Só abrindo de novo o histórico da aba dele"
   ],
   "answer": 0,
-  "why": "Na 1.4.314, o worker-read lê a transcrição ou o histórico do próprio worker enquanto existirem; o release não guarda mais um arquivo próprio."
+  "why": "O worker-read lê a transcrição ou o histórico do próprio worker enquanto existirem; o release não guarda mais um arquivo próprio. O outro limite é a Run: concluída, ela é apagada cerca de 24 horas depois."
  },
  {
   "q": "O worker-start terminou com código de saída 1. Próximo passo?",
@@ -162,7 +163,7 @@ orca-ide orchestration worker-list --environment local --run &lt;run_id&gt; --te
    "Criar outra Run e tentar lá"
   ],
   "answer": 0,
-  "why": "O guia é explícito: não relance. O recibo diz em que etapa falhou e quais recursos sobraram, e a recuperação parte daí."
+  "why": "Com failedStage no recibo, não relance: ele diz em que etapa falhou e o que sobrou, e a recuperação parte daí. Desde a 1.4.315, o guia abre uma exceção: sem failedStage (por exemplo, runtime_unavailable, com o Orca reiniciando), faça só o que a CLI imprimir, inclusive repetir se ela pedir."
  },
  {
   "q": "Lição 0001: o ticket 03 está “Blocked by: 01”. Como fica no Orca?",
@@ -209,6 +210,7 @@ orca-ide orchestration worker-show --help</code></pre>
   <li id="f4">Guia do binário (1.4.314), seções <em>Recipe</em> (<code>--environment local</code>) e <em>Task spec</em>.</li>
   <li id="f5">Observado nos recibos (2026-10-24 e 2026-12-13): <code>launch.requested</code> × <code>launch.effective</code>. Na 1.4.309+, o campo aparece em <code>worker-show --dispatch &lt;id&gt; --full --json</code>, em <code>worker.startOptions.launch.effective</code>. O guia 1.4.314 não documenta mais esse campo.</li>
   <li id="f6"><code>worker-show --help</code>: “A waiting worker is healthy, not failed”.</li>
+  <li id="f7">Orca, PR <a href="https://github.com/stablyai/orca/pull/43322">#43322</a>: Runs concluídas são apagadas 24 horas depois da última atividade.</li>
 </ol>
 
 <nav class="lesson-nav" data-course="0002" data-root="../"></nav>

@@ -10,7 +10,7 @@
 <main>
 
 <header class="lesson">
-  <p class="kicker">Lição 0009 · Bots × GitHub × Windows (conferido no Orca 1.4.314, em 2026-12-18)</p>
+  <p class="kicker">Lição 0009 · Bots × GitHub × Windows (conferido no Orca 1.4.317, em 2026-12-21)</p>
   <h1>Merge na master, exe no Windows: o bot faz o resto</h1>
   <p class="lede">Hoje, depois do merge de um PR no Indices_Financeiros, você pede “builda o Indices_Financeiros” e a skill gera e publica o <code>IndicesFinanceiros.exe</code>. Esta lição passa esse pedido para uma <strong>regra de bot</strong>: o merge no GitHub acorda o bot, e ele publica sozinho, sem pedir sua aprovação a cada comando.</p>
 </header>
@@ -90,6 +90,8 @@ Nunca: rodar o exe (no máximo com --dry-run), mexer no .env ou em C:\TM_EXECUTA
 </ul>
 
 <p class="note">Escrevi o roteiro supondo que o bot mora no <strong>WSL</strong>, de onde o <code>powershell.exe</code> funciona. Se ele morar no Windows (pendência da 0006), os passos 1, 2 e 5 precisam passar por <code>wsl.exe</code>. O passo 3 da prática descobre isso.</p>
+
+<p class="note"><span class="tag-new">1.4.317</span> <strong>Boa notícia:</strong> os bots que você já criou moram no WSL (<code>/home/skinner/.orca/bots/</code>), então o roteiro deve servir como está. O passo 3 só confirma. <strong>Um cuidado:</strong> desde a 1.4.317, um WSL que você desligou (<code>wsl --shutdown</code>) continua desligado enquanto o Orca consulta o GitHub em segundo plano.<a class="cite" href="#f6">[6]</a> Não testei se um merge acorda o bot nesse caso. Até testar, deixe o WSL ligado quando for fazer um merge que precise de build.</p>
 
 <h2>4. Sem aprovar cada passo</h2>
 
@@ -200,6 +202,7 @@ Nunca: rodar o exe (no máximo com --dry-run), mexer no .env ou em C:\TM_EXECUTA
   <li id="f3"><a href="https://orca.dev/docs/bots/security">Orca docs: Bot security</a>: <em>“Orca's default chat permission is Full access.”</em> (citado na lição 0006).</li>
   <li id="f4"><a href="https://orca.dev/docs/bots/connectors">Orca docs: Bot connectors</a>, seção GitHub: o bot é instruído a aprovar ou fazer merge só quando você pedir; <em>“Orca doesn't enforce this.”</em></li>
   <li id="f5"><code>orca automations edit --help</code> (1.4.314): <code>--enabled</code> / <code>--disabled</code>.</li>
+  <li id="f6"><a href="https://github.com/stablyai/orca/releases/tag/v1.4.317">Release v1.4.317</a>: “A WSL distro you've stopped stays asleep while Orca checks Git, Tasks, GitHub and GitLab in the background. Opening the project, Refresh or Retry starts it when you need it.”</li>
 </ol>
 
 <nav class="lesson-nav" data-course="0009" data-root="../"></nav>
