@@ -193,6 +193,14 @@
 - Mudou por versão: `worker-start` sem `failedStage` pode ser repetido se a CLI pedir (#73012); `worker-read` lê a transcrição de worker terminado sem terminal (#75701); `orca.yaml` não aprovado é pulado em worker sem supervisão (#74385, #75718); instrução de espera na Task vence o preâmbulo (#73743); regras do dono vão para o `SOUL.md` (#75355); `bot set --agent` (#71625); WSL desligado não é acordado pela consulta ao GitHub.
 - Sem efeito no curso: avisos de resposta retida e de pergunta sem resposta (#74761, #74977; o PR diz que coordenador em shell segue como antes) e worktrees no Windows com a ponte offline (#75732; só projetos em drive do Windows).
 - Pendências fechadas: os bots do aluno moram no **WSL**, em `~/.orca/bots/<nome>/`, e o arquivo de identidade é o `SOUL.md`.
-- Pendências abertas: o `bot list` vem vazio, embora existam as pastas `pull-request-review` (19/12), `teste` e `teste-2`; perguntar se ele apagou os bots. Testar se `pr_merged` acorda um bot com o WSL desligado. `Delete finished bot workspaces` está ligada no WSL.
+- O `bot list` vem vazio porque o aluno apagou os bots (confirmado em 21/12). As pastas `pull-request-review`, `teste` e `teste-2` em `~/.orca/bots/` são sobras; apagar só se ele pedir.
+- Pendências abertas: testar se `pr_merged` acorda um bot com o WSL desligado. `Delete finished bot workspaces` está ligada no WSL.
 - `loop.sh`: só mensagem e comentários mudaram; formatos conferidos com leitura, nenhum ciclo rodado na 1.4.317.
 - Lições mexidas: 0002, 0003 (passos 5 e 6 reescritos), 0004, 0005, 0006, 0007, 0009; 0008 só reconferida; 0001 sem mudança. Referências: todas as sete.
+
+## Lição 0001 reconferida contra as skills v1.3.2 (2026-12-21)
+- Pedido do aluno, antes de voltar ao bot da 0009. O v1.3.2 (29/10) ainda é a última versão, e a lição já tinha sido revisada para ele em 19/12. O mapa, os papéis e os nomes continuam valendo; as skills instaladas não mudaram.
+- As cópias em `.sources/pocock-v132/` são idênticas à tag. As de `.sources/pocock-v13/` **não** são a v1.3.1: vieram da `main` em outubro e já trazem quase tudo do v1.3.2. Para comparar versões, usar as tags.
+- Corrigido na lição: "`npx skills update` traz o v1.3.2" estava errado. Sem `ref` no `~/.agents/.skill-lock.json`, vem a ponta da `main`, e skills renomeadas não chegam pelo `update`. Também: contagem errada ("três mudanças"), `blockedBy` lista bloqueadores fechados, e o `/code-review` espera os dois subagentes.
+- **De olho na próxima versão** (na `main`, fora do v1.3.2): `implement-spec` delega todo o trabalho prático, inclusive depuração, usa um implementer novo por ticket, reescreve o corpo do PR e comenta nele os relatórios da revisão; `implement` faz o commit antes do `/code-review`; `code-review` cobre também o que não tem commit; `tdd` ganha o antipadrão "mock drift". Quando sair, rever os papéis da 0001 e o `loop.sh`.
+- Lição 0009 e `reference/build-apos-merge.html`: a permissão do `build-indices` passou de "deixe no padrão" para **Acesso total** explícito, porque o padrão do aluno mudou em 19/12.

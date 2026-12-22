@@ -19,7 +19,7 @@
   <strong>Ganho desta lição:</strong> dados uma spec e os tickets do <code>/to-tickets</code>, você diz qual primitiva do Orca recebe cada parte, qual papel cuida de cada etapa e onde o código de cada ticket fica.
 </div>
 
-<p class="note"><strong>Revisada em 2026-10-23 para o v1.3.1 e conferida em 2026-12-19 contra o v1.3.2.</strong> A primeira versão desta lição usava os nomes antigos (<code>/to-prd</code>, <code>/to-issues</code>, <code>/review</code>, <code>CONTEXT.md</code>). Veja a seção 5 para a tabela de renomeações. O v1.3.2 é só de correções: nenhuma skill do fluxo mudou de nome e o mapa continua valendo. As três mudanças que tocam esta lição estão marcadas com <span class="tag-new">v1.3.2</span>.<a class="cite" href="#f7">[7]</a></p>
+<p class="note"><strong>Revisada em 2026-10-23 para o v1.3.1 e conferida contra o v1.3.2 em 2026-12-19 e 2026-12-21.</strong> A primeira versão desta lição usava os nomes antigos (<code>/to-prd</code>, <code>/to-issues</code>, <code>/review</code>, <code>CONTEXT.md</code>). Veja a seção 5 para a tabela de renomeações. O v1.3.2 é só de correções: nenhuma skill do fluxo mudou de nome e o mapa continua valendo. As mudanças que tocam esta lição estão marcadas com <span class="tag-new">v1.3.2</span>.<a class="cite" href="#f7">[7]</a></p>
 
 <h2>1. O fluxo v1.3 tem duas metades</h2>
 
@@ -89,7 +89,7 @@
 <tbody>
 <tr><td>A spec (feature inteira)</td><td><strong>Run</strong>: <code>run-create --objective</code></td></tr>
 <tr><td>Um ticket (fatia vertical, cabe numa janela de contexto)</td><td><strong>Task</strong>: <code>task-create --spec</code></td></tr>
-<tr><td>Arestas de bloqueio (“Blocked by”)</td><td><code>--deps</code> na Task. <span class="tag-new">v1.3.2</span> No GitHub, o <code>/to-tickets</code> novo grava o bloqueio como <strong>dependência nativa</strong> e cada ticket vira <strong>sub-issue</strong> da spec. Com dependências nativas, a seção “Blocked by” <em>some do corpo</em>. O coordenador passa a lê-las com <code>gh issue view &lt;n&gt; --json blockedBy</code>.<a class="cite" href="#f7">[7]</a></td></tr>
+<tr><td>Arestas de bloqueio (“Blocked by”)</td><td><code>--deps</code> na Task. <span class="tag-new">v1.3.2</span> No GitHub, o <code>/to-tickets</code> novo grava o bloqueio como <strong>dependência nativa</strong> e cada ticket vira <strong>sub-issue</strong> da spec. Com dependências nativas, a seção “Blocked by” <em>some do corpo</em>. O coordenador passa a lê-las com <code>gh issue view &lt;n&gt; --json blockedBy</code>. Essa lista inclui bloqueadores já fechados: só os que têm <code>state</code> <code>OPEN</code> seguram o ticket.<a class="cite" href="#f7">[7]</a></td></tr>
 <tr><td>A <strong>frontier</strong></td><td><code>task-list --ready</code><a class="cite" href="#f4">[4]</a></td></tr>
 <tr><td>Uma tentativa de implementar o ticket</td><td><strong>Dispatch</strong></td></tr>
 <tr><td>“Cada implementer na sua worktree, na sua branch, baseada na branch de integração”</td><td><code>worker-start --worktree new-top-level --name … --base-branch &lt;integração&gt;</code><a class="cite" href="#f5">[5]</a></td></tr>
@@ -105,7 +105,7 @@
   <div class="role">
     <span class="tag">Coordenador · orquestrador</span>
     <h3>Lê o grafo, despacha a frontier</h3>
-    <p>Cria a branch de integração e despacha um desenvolvedor por ticket da frontier. Quando um merge libera novos tickets, despacha a próxima onda. Abre o PR em rascunho (<em>draft</em>) se o seu tracker fecha issues por PR e, no fim, escreve o corpo com o <code>/pr</code>.<a class="cite" href="#f2">[2]</a></p>
+    <p>Cria a branch de integração e despacha um desenvolvedor por ticket da frontier. Quando um merge libera novos tickets, despacha a próxima onda. Abre o PR em rascunho (<em>draft</em>) se o seu tracker fecha issues por PR e, no fim, marca como pronto para revisão.<a class="cite" href="#f2">[2]</a> O corpo do PR segue o modelo do <code>/pr</code>.<a class="cite" href="#f1">[1]</a></p>
     <p>Não edita código: uma revisão autoriza síntese, não edição.<a class="cite" href="#f4">[4]</a></p>
     <p><span class="tag-new">v1.3.2</span> O <code>/implement-spec</code> agora manda: <em>“Start every subagent with a fresh context window.”</em> No Orca isso já acontece: cada worker é uma sessão nova, que só recebe o preamble e o spec da Task.</p>
   </div>
@@ -126,7 +126,7 @@
     <h3>Um <code>/code-review</code>, na branch inteira</h3>
     <p>Roda <strong>uma vez</strong>, quando todos os tickets terminaram, sobre a branch de integração. Os eixos Standards e Spec são relatados separadamente.<a class="cite" href="#f2">[2]</a></p>
     <p>Só lê o código. Todos os achados vão para <em>um</em> desenvolvedor corretor.</p>
-    <p><span class="tag-new">v1.3.2</span> O eixo Standards procura no repositório todos os arquivos de padrões e sempre inclui <code>CODING_STANDARDS.md</code> e <code>CONTRIBUTING.md</code> quando existem.</p>
+    <p><span class="tag-new">v1.3.2</span> O eixo Standards procura no repositório todos os arquivos de padrões e sempre inclui <code>CODING_STANDARDS.md</code> e <code>CONTRIBUTING.md</code> quando existem. Os dois subagentes rodam em primeiro plano: o validador espera os dois relatórios antes de mandar o <code>worker_done</code>.</p>
   </div>
 </div>
 
@@ -216,7 +216,7 @@ orca-ide orchestration worker-start --help | grep -E -- "--base-branch|--worktre
 
 <h2>8. Para a próxima conversa</h2>
 <p><strong>Decisão 1, tomada:</strong> o v1.3 fica como referência e a instalação atual continua. Na prática, o desenvolvedor usa o seu <code>/tdd</code> (com modo AFK), o validador usa o seu <code>/review</code> (o mesmo em dois eixos do <code>/code-review</code>) e os tickets vêm do seu <code>/to-issues</code>.</p>
-<p style="color:var(--muted)"><s>Atualizar as skills?</s> O <code>npx skills update</code> traz o v1.3.2 (última versão, de 29/10), mas pode sobrescrever suas customizações: o gate do <code>prd-reviewer</code> no <code>to-prd</code>, a regra de DDL no <code>to-issues</code> e o modo AFK no <code>tdd</code>. Elas teriam de ser portadas para <code>to-spec</code>, <code>to-tickets</code> e <code>tdd</code>.</p>
+<p style="color:var(--muted)"><s>Atualizar as skills?</s> Se um dia reabrir essa decisão, saiba o que o <code>npx skills update</code> faz.<a class="cite" href="#f8">[8]</a> Ele segue a <em>ref</em> gravada na instalação. A sua não tem nenhuma, então vem a ponta da <code>main</code>, que já está à frente do v1.3.2 (última versão, de 29/10). Ele também não troca nomes: <code>to-spec</code> e <code>to-tickets</code> só chegam com <code>npx skills add</code>. E pode sobrescrever o modo AFK do seu <code>tdd</code>. O gate do <code>prd-reviewer</code> (no <code>to-prd</code>) e a regra de DDL (no <code>to-issues</code>) teriam de ser portados à mão para as skills novas.</p>
 <p><strong>Decisão 2: modelo por papel.</strong> Proposta inicial:</p>
 <div class="table-wrap">
 <table>
@@ -247,7 +247,8 @@ orca-ide orchestration worker-start --help | grep -E -- "--base-branch|--worktre
   <li id="f4"><code>orca-ide skills get orchestration</code> + referência <code>coordinator-loop.md</code> (1.4.237: “Ready waves”, “Review ownership”; na 1.4.314: “Task DAGs”, <em>“On every wake, start the Tasks task-list --ready shows”</em>).</li>
   <li id="f5"><code>orca-ide orchestration worker-start --help</code> e referência <code>placement-and-remote.md</code>.</li>
   <li id="f6"><code>tdd/SKILL.md</code> v1.3: “Test only at pre-agreed seams”.</li>
-  <li id="f7"><a href="https://github.com/mattpocock/skills/releases/tag/v1.3.2">Release v1.3.2</a> (2026-10-29), PRs #1341 (contexto novo por subagente), #1188 (sub-issues e bloqueio nativo no <code>to-tickets</code>), #1192 (<code>tdd</code>), #1208 (<code>code-review</code>) e #1228 (<code>setup</code>). Cópias das skills em <code>.sources/pocock-v132/</code>.</li>
+  <li id="f7"><a href="https://github.com/mattpocock/skills/releases/tag/v1.3.2">Release v1.3.2</a> (2026-10-29), PRs #1341 (contexto novo por subagente), #1188 (sub-issues e bloqueio nativo no <code>to-tickets</code>), #1192 (<code>tdd</code>), #1208 (<code>code-review</code>) e #1228 (<code>setup</code>). Cópias das skills em <code>.sources/pocock-v132/</code>, idênticas à tag.</li>
+  <li id="f8"><a href="https://github.com/vercel-labs/skills/blob/main/docs/commands.md">Comandos do <code>skills</code></a>: seção “skills update”. A <em>ref</em> da sua instalação está em <code>~/.agents/.skill-lock.json</code>.</li>
 </ol>
 
 <nav class="lesson-nav" data-course="0001" data-root="../"></nav>
