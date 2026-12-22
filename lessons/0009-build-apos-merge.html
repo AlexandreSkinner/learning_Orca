@@ -99,7 +99,7 @@ Nunca: rodar o exe (no máximo com --dry-run), mexer no .env ou em C:\TM_EXECUTA
 
 <div class="roles">
   <div class="role"><span class="tag">Controle</span><h3>O merge é a aprovação</h3><p>Você só faz merge depois do <code>/review</code>. A regra dispara depois do merge, então o clique que autoriza o deploy é o próprio merge.</p></div>
-  <div class="role"><span class="tag">Isolamento</span><h3>Um bot só para isso</h3><p>Crie um bot <code>build-indices</code> com o modo padrão, <strong>Full access</strong>,<a class="cite" href="#f3">[3]</a> e <em>Who can ask</em> só com você. O <code>lab-indices</code> continua só lendo, com Ask for approval. Cada bot tem um nível de confiança.</p></div>
+  <div class="role"><span class="tag">Isolamento</span><h3>Um bot só para isso</h3><p>Crie um bot <code>build-indices</code> com <strong>Full access</strong> (<em>Acesso total</em>) escolhido explicitamente,<a class="cite" href="#f3">[3]</a> e <em>Who can ask</em> só com você. O <code>lab-indices</code> continua só lendo, com Ask for approval. Cada bot tem um nível de confiança.</p></div>
   <div class="role"><span class="tag">Limite</span><h3>O roteiro é estreito</h3><p>Um repositório, um evento, cinco comandos, nada de escrita no GitHub. O script já recusa as situações perigosas.</p></div>
 </div>
 
@@ -141,8 +141,8 @@ Nunca: rodar o exe (no máximo com --dry-run), mexer no .env ou em C:\TM_EXECUTA
 <h2>6. Prática real (opcional · ≈15 min)</h2>
 
 <ol>
-  <li><strong>Crie o bot <code>build-indices</code></strong> pela IDE, como na <a href="0006-bot-do-orca.html">0006</a>. Propósito: “Publico o build Windows do Indices_Financeiros depois de merge na master. Não altero código e não escrevo no GitHub.” Use Claude Code e deixe a permissão no padrão (Full access).
-    <details><summary>Resposta</summary><p>O modo padrão já é Full access.<a class="cite" href="#f3">[3]</a> Não abra o <em>Who can ask</em> para ninguém: quem estiver na lista usaria o seu acesso, e este bot publica em produção.</p></details></li>
+  <li><strong>Crie o bot <code>build-indices</code></strong> pela IDE, como na <a href="0006-bot-do-orca.html">0006</a>. Propósito: “Publico o build Windows do Indices_Financeiros depois de merge na master. Não altero código e não escrevo no GitHub.” Use Claude Code e, em Permissões, escolha <strong>Acesso total</strong> (Full access). Não deixe em “Padrão”.
+    <details><summary>Resposta</summary><p>Full access é o padrão de fábrica do Orca,<a class="cite" href="#f3">[3]</a> mas o seu mudou em 2026-12-19: um bot novo com Claude aparece como “Padrão · Configurações próprias” e segue o <code>~/.claude/settings.json</code>, hoje em modo auto. Esse modo pode barrar o <code>powershell.exe -ExecutionPolicy Bypass</code> e parar o build sem ninguém ver. Não abra o <em>Who can ask</em> para ninguém: quem estiver na lista usaria o seu acesso, e este bot publica em produção.</p></details></li>
 
   <li><strong>Ligue o GitHub</strong> a este bot, só no Indices_Financeiros (mesmo caminho do passo 2 da <a href="0008-vigiar-o-pr.html">0008</a>).
     <details><summary>Resposta</summary><p>Sem o conector, o <code>create</code> recusa o evento, e o <code>automations list</code> marca a regra como “won't fire”.<a class="cite" href="#f1">[1]</a></p></details></li>
